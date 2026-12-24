@@ -30,8 +30,8 @@ Docker, GitHub Actions.
 
 ## Review focus
 
-1. A root password with quotes, `%`, `$` or a backslash: it is set as typed and works. (Task 1,
-   the primary's test password)
+1. A root or replication password with quotes, `%`, `$` or a backslash: it is set as typed and works.
+   (Tasks 1 and 2, the test's passwords)
 2. A numeric root password, as the old default was: it works like a string. (Task 3)
 3. A host whose name is `localhost`: "remove root at the host's name" must not remove
    `root@localhost`. (Task 3)
@@ -145,6 +145,7 @@ Docker, GitHub Actions.
 
 - [ ] **Step 1: Extend the test.** Primary: `mariadb_role: master` and one replication user.
   Replica: `mariadb_role: slave`, `mariadb_replication_master: mariadb-primary` and the same user.
+  The user's password contains `'`, `"`, `%s` and `\`.
   `tests/verify.yml` writes a row on the primary, then asserts on the replica that both threads read
   `Yes` and that the row arrives within 30 seconds.
 - [ ] **Step 2: Run it.** Expected: FAIL in `verify.yml`, no replica status.
@@ -155,7 +156,8 @@ Docker, GitHub Actions.
   - `tasks/replication.yml`: the spec's Replication section, with `getreplica`, `getprimary`
     (delegated, failing unless `Is_Primary`), `changeprimary` and `startreplica` with
     `fail_on_error: true`. The user task loops over the names and looks each password up by the
-    loop's index.
+    loop's index. `changeprimary` gets the password with each backslash and single quote doubled,
+    because the module puts it into the statement unescaped; `mysql_user` binds it and needs none.
 - [ ] **Step 4: Run it** on both systems at the same time. Expected: exit 0, second run `changed=0`.
 - [ ] **Step 5: Lint, then commit.** The controller's own check; no later task builds on it.
 
