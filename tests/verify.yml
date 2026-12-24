@@ -73,7 +73,7 @@
         argv:
           - mariadb
           - -e
-          - CREATE OR REPLACE DATABASE replicated; CREATE TABLE replicated.t SELECT 'arrived' AS v
+          - CREATE OR REPLACE DATABASE replicated; CREATE TABLE replicated.t SELECT '{{ ansible_facts['date_time']['epoch'] }}' AS v
       changed_when: true
 
 - name: Check replication
@@ -83,7 +83,7 @@
       ansible.builtin.command: mariadb -NBe 'SELECT v FROM replicated.t'
       register: verify_row
       changed_when: false
-      until: verify_row.stdout == 'arrived'
+      until: verify_row.stdout == hostvars['mariadb-primary'].ansible_facts['date_time']['epoch']
       retries: 30
       delay: 1
 
@@ -108,11 +108,21 @@
       changed_when: false
       failed_when: "\"Access denied for user 'root'\" not in verify_refused.stderr"
 
-- name: Check that root's password stays out of the binary log
-  hosts: mariadb-primary
+- name: Check that no password is readable in the server's logs
+  hosts: mariadb
+  vars:
+    verify_leak: "{{ 'replicated.t' not in verify_log.stdout or 'o%st$' in verify_log.stdout or 'p%sl' in verify_log.stdout }}"
   tasks:
-    - name: Read the binary log
-      ansible.builtin.shell: mariadb-binlog /var/lib/mysql/mysql-bin.??????
-      register: verify_binlog
+    - name: Read the general and the slow query log
+      ansible.builtin.command: cat /var/lib/mysql/{{ item }}.log
+      loop: [general, slow]
+      register: verify_log
       changed_when: false
-      failed_when: "'CREATE TABLE replicated.t' not in verify_binlog.stdout or 'ALTER USER root' in verify_binlog.stdout"
+      failed_when: verify_leak
+
+    - name: Read the primary's binary log
+      ansible.builtin.shell: mariadb-binlog /var/lib/mysql/mysql-bin.??????
+      register: verify_log
+      changed_when: false
+      failed_when: verify_leak
+      when: mariadb_role == 'master'

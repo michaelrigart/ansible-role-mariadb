@@ -7,6 +7,7 @@
     password: '{{ mariadb_replication_user[mariadb_user_index].password }}'
     priv: '*.*:REPLICATION SLAVE'
     state: present
+    session_vars: '{{ mariadb_unlogged_session }}'
   loop: "{{ mariadb_replication_user | default([], true) | map(attribute='name') }}"
   loop_control:
     index_var: mariadb_user_index
@@ -43,6 +44,7 @@
           - '{{ mariadb_replication_user[0].password | string }}'
           - '{{ mariadb_primary_status.File }}'
           - '{{ mariadb_primary_status.Position | int }}'
+        session_vars: '{{ mariadb_unlogged_session }}'
       no_log: true
       changed_when: true
       when: not mariadb_replica_status.Is_Replica

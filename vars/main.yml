@@ -2,6 +2,11 @@
 
 mariadb_socket_path: /run/mysqld/mysqld.sock
 
+# For statements that carry a password: the general and slow query logs would keep it readable.
+mariadb_unlogged_session:
+  sql_log_off: 1
+  slow_query_log: 0
+
 # What a pinned version covers. The packages cannot be mixed with other versions.
 mariadb_client_packages:
   - mariadb-client

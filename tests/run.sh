@@ -6,7 +6,8 @@ set -eu
 image=$1
 cd "$(dirname "$0")/.."
 
-prefix="mariadb-role-$(printf %s "$image" | tr ':/' '--')"
+tag="mariadb-role-$(printf %s "$image" | tr ':/' '--')"
+prefix="$tag-$$"
 export MARIADB_TEST_PREFIX="$prefix"
 log=$(mktemp)
 
@@ -22,12 +23,12 @@ play() {
   ansible-playbook -i tests/inventory "$@"
 }
 
-docker build --build-arg "IMAGE=$image" -t "$prefix" tests
+docker build --build-arg "IMAGE=$image" -t "$tag" tests
 docker network create "$prefix" >/dev/null
 for host in primary replica; do
   docker run -d --name "$prefix-$host" --hostname "mariadb-$host" \
     --network "$prefix" --network-alias "mariadb-$host" \
-    --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp "$prefix" >/dev/null
+    --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp "$tag" >/dev/null
 done
 for host in primary replica; do
   tries=60
@@ -54,9 +55,12 @@ if [ "$(grep -c 'changed=0 .*failed=0' "$log")" -ne 2 ]; then
   exit 1
 fi
 
-echo "== Cleanup of what an old installation can hold"
+echo "== Result on a fresh host"
+play tests/verify.yml
+
+echo "== Upgrade of what an old installation can hold"
 play tests/seed.yml
 play tests/test.yml
 
-echo "== Result"
+echo "== Result after the upgrade"
 play tests/verify.yml
