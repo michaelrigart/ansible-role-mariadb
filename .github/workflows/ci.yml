@@ -1,0 +1,48 @@
+---
+name: CI
+
+on: # yamllint disable-line rule:truthy
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  ANSIBLE_VERSION: 14.2.0
+  ANSIBLE_LINT_VERSION: 26.11.1
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install "ansible==$ANSIBLE_VERSION" "ansible-lint==$ANSIBLE_LINT_VERSION"
+      - name: Check the syntax and refuse deprecation warnings
+        run: |
+          set -o pipefail
+          ansible-playbook -i tests/inventory --syntax-check tests/test.yml 2>&1 | tee syntax.log
+          ! grep -F 'DEPRECATION WARNING' syntax.log
+      - run: ansible-lint --strict
+
+  role:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:24.04
+          - debian:13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install "ansible==$ANSIBLE_VERSION"
+      - run: tests/run.sh "${{ matrix.image }}"
