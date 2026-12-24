@@ -1,7 +1,7 @@
 # Modernize the MariaDB role
 
 **Date:** 2026-12-24
-**Status:** Implemented
+**Status:** In progress
 **PR:** https://github.com/michaelrigart/ansible-role-mariadb/pull/1
 **Sign-off:** Michaël Rigart, 2026-12-24, in the line's pane: "I follow your recommendations"
 **Size:** about 350 lines of non-test code, added plus deleted: every file under `tasks/`,
@@ -243,3 +243,15 @@ password in between.
      outlives the variable.
    - To reverse: in `tasks/package.yml`, list only the named package and drop the check
      and the two lookups.
+2. **Passwords stay out of the server's own logs.** MariaDB receives a password as part of a
+   statement. The primary's binary log kept `ALTER USER root` with the password readable and passed it
+   to every replica, whose root then accepted it. The general and the slow query log, when they are
+   on, kept root's and the replication user's password.
+   - Options: leave it; send only hashes; switch the logging off for the role's own session.
+   - Taken: the third. `ALTER USER root` runs with `sql_log_bin = 0`, and every statement that
+     carries a password with `sql_log_off = 1` and `slow_query_log = 0`. Ansible has no filter for
+     MariaDB's hash, `CHANGE MASTER` needs the password itself, and the module that creates the
+     replication user sends the password to the server to hash it.
+   - A user notices one thing: a root password set on a primary no longer reaches its replicas. Each
+     host gets its own, as Root password above says. The README names it under Upgrading.
+   - To reverse: drop `session_vars` from the tasks that set a password.
