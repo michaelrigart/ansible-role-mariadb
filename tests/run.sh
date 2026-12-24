@@ -23,6 +23,15 @@ play() {
   ansible-playbook -i tests/inventory "$@"
 }
 
+play_unchanged() {
+  play tests/test.yml >"$log" || { cat "$log"; exit 1; }
+  cat "$log"
+  if [ "$(grep -c 'changed=0 .*failed=0' "$log")" -ne 2 ]; then
+    echo "The run changed something, or did not reach both hosts" >&2
+    exit 1
+  fi
+}
+
 docker build --build-arg "IMAGE=$image" -t "$tag" tests
 docker network create "$prefix" >/dev/null
 for host in primary replica; do
@@ -44,16 +53,7 @@ echo "== First run"
 play tests/test.yml
 
 echo "== Second run, must change nothing"
-play tests/test.yml >"$log" || { cat "$log"; exit 1; }
-cat "$log"
-if grep -qE 'changed=[1-9]' "$log"; then
-  echo "The second run changed something" >&2
-  exit 1
-fi
-if [ "$(grep -c 'changed=0 .*failed=0' "$log")" -ne 2 ]; then
-  echo "The second run did not reach both hosts" >&2
-  exit 1
-fi
+play_unchanged
 
 echo "== Result on a fresh host"
 play tests/verify.yml
@@ -61,6 +61,9 @@ play tests/verify.yml
 echo "== Upgrade of what an old installation can hold"
 play tests/seed.yml
 play tests/test.yml
+
+echo "== Second run after the upgrade, must change nothing"
+play_unchanged
 
 echo "== Result after the upgrade"
 play tests/verify.yml

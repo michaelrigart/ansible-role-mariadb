@@ -118,11 +118,11 @@
       loop: [general, slow]
       register: verify_log
       changed_when: false
-      failed_when: verify_leak
+      failed_when: verify_log.rc != 0 or verify_leak
 
     - name: Read the primary's binary log
       ansible.builtin.shell: mariadb-binlog /var/lib/mysql/mysql-bin.??????
       register: verify_log
       changed_when: false
-      failed_when: verify_leak
+      failed_when: verify_log.rc != 0 or verify_leak
       when: mariadb_role == 'master'
