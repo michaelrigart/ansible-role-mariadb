@@ -93,8 +93,8 @@ change later.
 
 The role does not wait for the replica to reach the primary, so check it once:
 `mariadb -e 'SHOW REPLICA STATUS\G'` must say `Yes` for both threads. `Connecting` comes with the
-reason in `Last_IO_Error`. A Debian 13 replica only connects with TLS, which an Ubuntu 24.04 primary
-does not offer until you give it a certificate.
+reason in `Last_IO_Error`. A Debian 13 replica only connects with TLS. An Ubuntu 24.04 primary does
+not offer that until you give it a certificate, issued for its name and trusted by the replica.
 
 If a run fails after it changed the configuration files, MariaDB still runs with the old ones and the
 next run does not restart it. Restart it yourself.
