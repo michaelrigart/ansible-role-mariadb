@@ -45,7 +45,6 @@
           - '{{ mariadb_primary_status.Position | int }}'
       no_log: true
       changed_when: true
-      register: mariadb_replica_pointed
       when: not mariadb_replica_status.Is_Replica
 
     - name: Start the replica
@@ -53,5 +52,5 @@
         mode: startreplica
         fail_on_error: true
       when: >-
-        mariadb_replica_pointed is changed
+        not mariadb_replica_status.Is_Replica
         or 'No' in [mariadb_replica_status.Slave_IO_Running, mariadb_replica_status.Slave_SQL_Running]
