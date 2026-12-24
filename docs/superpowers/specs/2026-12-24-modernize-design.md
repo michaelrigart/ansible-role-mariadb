@@ -221,14 +221,17 @@ password in between.
    `mariadb-server-core` and `mariadb-client-core`, and the packages refuse to be mixed with other
    versions. Checked on Ubuntu 24.04, which offers three versions: `mariadb-server=<older version>`
    alone does not install, and with only the client pinned beside it apt installs the newest server
-   program under the older package.
+   program under the older package. The five `mariadb-plugin-provider-*` packages (bzip2, lz4, lzma,
+   lzo, snappy), which `mariadb-server` recommends on both systems, belong to it too: left out, they
+   arrive in the newest version, the older server refuses to load them and does not restart.
    - Options: pin only the named package, as the signed text said; pin what belongs to it; write an
      apt preferences file.
    - Taken: the second, with one rule for hosts that run both: **where the role installs the server,
      the server's version decides alone.**
-     - Server pinned: one apt transaction installs `mariadb-server`, `mariadb-server-core`,
-       `mariadb-client` and `mariadb-client-core` in that version. The separate client task is
-       skipped, so neither a client pin nor `mariadb_client_pkg_state: latest` can move the server.
+     - Server pinned: one apt transaction installs `mariadb-server`, `mariadb-server-core`, the five
+       provider packages, `mariadb-client` and `mariadb-client-core` in that version. The separate
+       client task is skipped, so neither a client pin nor `mariadb_client_pkg_state: latest` can
+       move the server.
      - A client pin that differs from the server's, also when the server has none: the role fails
        with a message that names both variables, before it installs anything. Left to apt, the
        outcome depends on the versions: it refuses, or upgrades the pinned server.
