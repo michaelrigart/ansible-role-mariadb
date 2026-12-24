@@ -20,11 +20,13 @@
     - name: Read the replica's status
       ansible.mysql.mysql_replication:
         mode: getreplica
+      check_mode: false
       register: mariadb_replica_status
 
     - name: Read the primary's binary log position
       ansible.mysql.mysql_replication:
         mode: getprimary
+      check_mode: false
       delegate_to: '{{ mariadb_replication_master | default(inventory_hostname) }}'
       register: mariadb_primary_status
       failed_when: not (mariadb_primary_status.Is_Primary | default(false))

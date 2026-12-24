@@ -51,7 +51,7 @@
             SHOW DATABASES LIKE 'test'
       register: verify_leftovers
       changed_when: false
-      failed_when: verify_leftovers.stdout | length > 0
+      failed_when: verify_leftovers.rc != 0 or verify_leftovers.stdout | length > 0
 
 - name: Check root's password
   hosts: mariadb-primary

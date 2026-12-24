@@ -33,8 +33,29 @@
   register: mariadb_socket
 
 - name: Manage the accounts
-  when: mariadb_socket.stat.exists
+  when: mariadb_service_state != 'stopped' or mariadb_socket.stat.exists
   block:
+    - name: Remove anonymous users
+      ansible.mysql.mysql_user:
+        name: ''
+        host: '{{ item }}'
+        state: absent
+      loop:
+        - localhost
+        - "{{ ansible_facts['hostname'] }}"
+
+    - name: Remove root's remote login
+      ansible.mysql.mysql_user:
+        name: root
+        host: "{{ ansible_facts['hostname'] }}"
+        state: absent
+      when: ansible_facts['hostname'] != 'localhost'
+
+    - name: Remove the test database
+      ansible.mysql.mysql_db:
+        name: test
+        state: absent
+
     - name: Set root's password
       when: mariadb_root_password | default('', true) | string | length > 0
       block:
@@ -61,24 +82,3 @@
               - '{{ mariadb_root_password | string }}'
           no_log: true
           when: mariadb_root_login.query_result[0][0].wanted == 0
-
-    - name: Remove anonymous users
-      ansible.mysql.mysql_user:
-        name: ''
-        host: '{{ item }}'
-        state: absent
-      loop:
-        - localhost
-        - "{{ ansible_facts['hostname'] }}"
-
-    - name: Remove root's remote login
-      ansible.mysql.mysql_user:
-        name: root
-        host: "{{ ansible_facts['hostname'] }}"
-        state: absent
-      when: ansible_facts['hostname'] != 'localhost'
-
-    - name: Remove the test database
-      ansible.mysql.mysql_db:
-        name: test
-        state: absent
