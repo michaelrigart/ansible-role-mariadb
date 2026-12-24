@@ -34,8 +34,9 @@ Role Variables
 
 **Root login.** The system's root user logs in to MariaDB over the socket, without a password. That
 always keeps working. Set `mariadb_root_password` to allow a password as well, also for other system
-users and over TCP. Removing the variable later does not remove the password. Characters outside
-Latin-1, such as `€`, do not work in it.
+users and over TCP. It applies to that host only: a replica needs the variable too. Removing the
+variable later does not remove the password. Characters outside Latin-1, such as `€`, do not work in
+it. The role always logs in as `root`; a user or socket in `/root/.my.cnf` is ignored.
 
 **Socket.** The role logs in at `/run/mysqld/mysqld.sock`, so leave the server's `socket` setting
 there.
@@ -57,7 +58,7 @@ Example Playbook
 - hosts: servers
   become: true
   roles:
-    - role: michaelrigart.mariadb
+    - role: MichaelRigart.mariadb
       vars:
         mariadb_root_password: "{{ vault_mariadb_root_password }}"
 ```
@@ -87,7 +88,16 @@ mariadb_replication_master: db1
 ```
 
 The role starts replication at the primary's current position. It does not copy data that is already
-there.
+there. A replica keeps the primary, user and password it was first given, also when the variables
+change later.
+
+The role does not wait for the replica to reach the primary, so check it once:
+`mariadb -e 'SHOW REPLICA STATUS\G'` must say `Yes` for both threads. `Connecting` comes with the
+reason in `Last_IO_Error`. A Debian 13 replica only connects with TLS, which an Ubuntu 24.04 primary
+does not offer until you give it a certificate.
+
+If a run fails after it changed the configuration files, MariaDB still runs with the old ones and the
+next run does not restart it. Restart it yourself.
 
 Upgrading
 ---------
@@ -96,7 +106,8 @@ What changes for a playbook that used the role before it supported ansible-core 
 
 1. ansible-core 2.21 and the `ansible.mysql` collection are required.
 2. `mariadb_root_password` has no default. A playbook that relied on `123456789` must set it.
-3. The root password no longer replaces socket login; both work.
+3. The root password no longer replaces socket login; both work. The role always logs in as
+   `root`, whatever user or socket `/root/.my.cnf` names. A password set on a primary no longer reaches its replicas.
 4. `mariadb_server_pkg_state` and `mariadb_client_pkg_state` default to `present`. Ansible no longer
    accepts `installed`.
 5. In the default configuration, `log_error`, `lc-messages-dir` and the client section's
