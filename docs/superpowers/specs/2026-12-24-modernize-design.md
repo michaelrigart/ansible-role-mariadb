@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** In progress
-**Sign-off:** pending
+**Sign-off:** Michaël Rigart, 2026-12-24, in the line's pane: "I follow your recommendations"
 **Size:** about 350 lines of non-test code, added plus deleted: every file under `tasks/`,
 `defaults/`, `handlers/`, `meta/` and `templates/` (about 330 lines today, many rewritten in place)
 and one new workflow. Tests, README and records are not counted. One increment.
