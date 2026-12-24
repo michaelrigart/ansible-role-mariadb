@@ -2,18 +2,13 @@
 
 mariadb_server_install: true
 mariadb_server_pkg_version:
-mariadb_server_pkg_state: installed
+mariadb_server_pkg_state: present
 mariadb_client_install: true
 mariadb_client_pkg_version:
-mariadb_client_pkg_state: installed
+mariadb_client_pkg_state: present
 mariadb_service_state: started
-mariadb_service_enabled: yes
-mariadb_root_password: 123456789
-
-mariadb_root_config:
-  client:
-    user: root
-    password: '{{ mysql_root_password }}'
+mariadb_service_enabled: true
+mariadb_root_password:
 
 mariadb_config:
   client-server:
@@ -35,8 +30,7 @@ mariadb_config_files:
   - name: 50-client
     location: mariadb.conf.d
     config:
-      client:
-        - 'default-character-set = utf8mb4'
+      client: []
       client-mariadb: []
   - name: 50-mysql-clients
     location: mariadb.conf.d
@@ -71,22 +65,19 @@ mariadb_config_files:
         - 'basedir = /usr'
         - 'datadir = /var/lib/mysql'
         - 'tmpdir = /tmp'
-        - 'lc-messages-dir = /usr/share/mysql'
         - 'skip-external-locking'
         - 'bind-address = 127.0.0.1'
         - 'key_buffer_size = 16M'
         - 'max_allowed_packet = 16M'
         - 'thread_stack = 192K'
         - 'thread_cache_size = 8'
-        - 'myisam-recover = BACKUP'
+        - 'myisam-recover-options = BACKUP'
         - 'query_cache_limit = 1M'
         - 'query_cache_size = 16M'
-        - 'log_error = /var/log/mysql/error.log'
         - 'expire_logs_days = 10'
         - 'max_binlog_size = 100M'
         - 'character-set-server = utf8mb4'
         - 'collation-server = utf8mb4_general_ci'
       embedded: []
       mariadb: []
-      mariadb-10.0: []
-mariadb_replication_user:
+mariadb_replication_user: []

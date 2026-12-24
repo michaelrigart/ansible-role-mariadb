@@ -1,0 +1,79 @@
+---
+- name: Check both servers
+  hosts: mariadb
+  tasks:
+    - name: Read the services
+      ansible.builtin.service_facts:
+
+    - name: Check that MariaDB runs and starts at boot
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['mariadb.service'].state == 'running'
+          - ansible_facts.services['mariadb.service'].status == 'enabled'
+
+    - name: Log in as root over the socket and through Debian's maintenance file
+      ansible.builtin.command:
+        argv: "{{ ['mariadb'] + item + ['-NBe', 'SELECT CURRENT_USER()'] }}"
+      loop:
+        - []
+        - [--defaults-file=/etc/mysql/debian.cnf]
+      register: verify_root
+      changed_when: false
+      failed_when: verify_root.stdout != 'root@localhost'
+
+    - name: Start a client tool that reads the client section
+      ansible.builtin.command: mariadb-binlog --version
+      changed_when: false
+
+    - name: Read values the role configured
+      ansible.builtin.command: mariadb -NBe 'SELECT @@max_binlog_size, @@server_id'
+      register: verify_values
+      changed_when: false
+      failed_when: verify_values.stdout.split() != ['104857600', test_server_id | string]
+
+    - name: Look for a log file the server could not create
+      ansible.builtin.shell: >-
+        journalctl _SYSTEMD_INVOCATION_ID="$(systemctl show -p InvocationID --value mariadb)" -o cat
+      register: verify_journal
+      changed_when: false
+      failed_when: >-
+        'ready for connections' not in verify_journal.stdout
+        or "Can't create file" in verify_journal.stdout
+
+    - name: Look for accounts and databases the role removes
+      ansible.builtin.command:
+        argv:
+          - mariadb
+          - -NBe
+          - >-
+            SELECT CONCAT(User, '@', Host) FROM mysql.global_priv
+            WHERE User = '' OR (User = 'root' AND Host <> 'localhost');
+            SHOW DATABASES LIKE 'test'
+      register: verify_leftovers
+      changed_when: false
+      failed_when: verify_leftovers.stdout | length > 0
+
+- name: Check root's password
+  hosts: mariadb-primary
+  tasks:
+    - name: Log in over TCP as another system user
+      ansible.builtin.command:
+        argv: [runuser, -u, nobody, --, mariadb, -h127.0.0.1, -uroot, -NBe, SELECT CURRENT_USER()]
+      environment:
+        MYSQL_PWD: "{{ mariadb_root_password }}"
+      register: verify_password
+      changed_when: false
+      failed_when: verify_password.stdout != 'root@localhost'
+
+- name: Check that root has no password by default
+  hosts: mariadb-replica
+  tasks:
+    - name: Try to log in over TCP as another system user
+      ansible.builtin.command:
+        argv: [runuser, -u, nobody, --, mariadb, -h127.0.0.1, -uroot, -NBe, SELECT CURRENT_USER()]
+      environment:
+        MYSQL_PWD: "{{ item }}"
+      loop: ['123456789', '']
+      register: verify_refused
+      changed_when: false
+      failed_when: "\"Access denied for user 'root'\" not in verify_refused.stderr"

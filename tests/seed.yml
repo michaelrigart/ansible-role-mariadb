@@ -1,0 +1,13 @@
+---
+- name: Create what the role must remove
+  hosts: mariadb-replica
+  tasks:
+    - name: Create the accounts and the database
+      ansible.builtin.command:
+        argv:
+          - mariadb
+          - -e
+          - >-
+            CREATE USER ''@'localhost'; CREATE USER ''@'{{ ansible_facts['hostname'] }}';
+            CREATE USER 'root'@'{{ ansible_facts['hostname'] }}'; CREATE DATABASE test;
+      changed_when: true

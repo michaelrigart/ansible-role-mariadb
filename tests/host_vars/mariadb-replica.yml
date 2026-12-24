@@ -1,0 +1,8 @@
+---
+test_server_id: 2
+test_config_file:
+  name: 90-test
+  location: mariadb.conf.d
+  config:
+    mysqld:
+      - server_id = 2

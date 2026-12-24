@@ -1,22 +1,25 @@
 ---
 
-- include: package.yml
+- name: Install the packages
+  ansible.builtin.import_tasks: package.yml
   tags: package
 
-- include: configuration.yml
-  when: mariadb_server_install
-  tags: configuration
+- name: Manage the server
+  module_defaults:
+    group/ansible.mysql.all:
+      login_user: root
+      login_password: "{{ mariadb_root_password | default('', true) | string or omit }}"
+      login_unix_socket: "{{ mariadb_socket_path }}"
+  block:
+    - name: Configure the server
+      ansible.builtin.import_tasks: configuration.yml
+      when: mariadb_server_install | bool
+      tags: configuration
 
-- include: replication.yml
-  when: mariadb_role is defined
-  tags:
-    - configuration
-    - replication
-
-- name: start/stop mariadb service
-  service:
-    name: mysql
+- name: Start or stop the service
+  ansible.builtin.service:
+    name: mariadb
     state: '{{ mariadb_service_state }}'
     enabled: '{{ mariadb_service_enabled }}'
-  when: mariadb_server_install
+  when: mariadb_server_install | bool
   tags: service
