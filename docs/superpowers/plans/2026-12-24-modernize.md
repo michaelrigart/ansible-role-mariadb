@@ -25,7 +25,7 @@ Docker, GitHub Actions.
 - Every `register` name starts with `mariadb_`. File modes are quoted. Every module name is fully
   qualified.
 - No password reaches Ansible's output. A password goes only into a module parameter that Ansible
-  hides itself (`password`, `primary_password`); a task that passes one any other way has `no_log`. No
+  hides itself (`password`); a task that passes one any other way has `no_log`. No
   loop item holds one: a label is not enough, because a failed item is printed whole.
 
 ## Review focus
@@ -153,11 +153,16 @@ Docker, GitHub Actions.
   - `tasks/main.yml`: inside the login block, after the configuration import: `meta:
     flush_handlers`, then the import of `replication.yml`. Both only when `mariadb_role` is defined
     and `mariadb_service_state` is not `stopped`; tags `configuration` and `replication`.
-  - `tasks/replication.yml`: the spec's Replication section, with `getreplica`, `getprimary`
-    (delegated, failing unless `Is_Primary`), `changeprimary` and `startreplica` with
-    `fail_on_error: true`. The user task loops over the names and looks each password up by the
-    loop's index. `changeprimary` gets the password with each backslash and single quote doubled,
-    because the module puts it into the statement unescaped; `mysql_user` binds it and needs none.
+  - `tasks/replication.yml`: the spec's Replication section.
+    - Users: `mysql_user`, looping over the names and looking each password up by the loop's index.
+    - Status: `mysql_replication` with `getreplica`, and with `getprimary`, delegated and failing
+      unless `Is_Primary`.
+    - Pointing the replica: `mysql_query` with `CHANGE MASTER TO MASTER_HOST=%s, MASTER_USER=%s,
+      MASTER_PASSWORD=%s, MASTER_LOG_FILE=%s, MASTER_LOG_POS=%s` and positional arguments, `no_log`
+      and `changed_when: true` (the module does not count this statement as a change). Not the
+      module's `changeprimary`: it puts values into the statement unescaped, so a quote or a
+      backslash in the password breaks it. Checked with and without `NO_BACKSLASH_ESCAPES`.
+    - Start: `mysql_replication` with `startreplica` and `fail_on_error: true`.
 - [ ] **Step 4: Run it** on both systems at the same time. Expected: exit 0, second run `changed=0`.
 - [ ] **Step 5: Lint, then commit.** The controller's own check; no later task builds on it.
 
@@ -180,6 +185,7 @@ Docker, GitHub Actions.
   | `master` without `mariadb_replication_user` | succeeds |
   | Primary with the binary log off | fails naming the binary log; replica not configured |
   | Replica configured but stopped | the next run starts it |
+  | Replica with `sql_mode = NO_BACKSLASH_ESCAPES` and the test's password | replication runs |
   | Fresh pair with `stopped`, twice, then a changed root password, then `started` | second run `changed=0` and server down; after `started`: replication runs and the new password works |
   | `--check --diff` on a configured host with one changed setting | shows the change, no failure |
 
