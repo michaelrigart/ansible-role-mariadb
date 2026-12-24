@@ -49,6 +49,10 @@ if grep -qE 'changed=[1-9]' "$log"; then
   echo "The second run changed something" >&2
   exit 1
 fi
+if [ "$(grep -c 'changed=0 .*failed=0' "$log")" -ne 2 ]; then
+  echo "The second run did not reach both hosts" >&2
+  exit 1
+fi
 
 echo "== Cleanup of what an old installation can hold"
 play tests/seed.yml
