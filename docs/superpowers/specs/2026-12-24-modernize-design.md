@@ -228,19 +228,17 @@ password in between.
      apt preferences file.
    - Taken: the second, with one rule for hosts that run both: **where the role installs the server,
      the server's version decides alone.**
-     - Server pinned: one apt transaction installs `mariadb-server`, `mariadb-server-core`, the five
-       provider packages, `mariadb-client` and `mariadb-client-core` in that version. The separate
-       client task is skipped, so neither a client pin nor `mariadb_client_pkg_state: latest` can
-       move the server.
+     - Server pinned: one apt transaction installs `mariadb-server`, `mariadb-server-core`,
+       `mariadb-client` and `mariadb-client-core` in that version, and with them the provider
+       packages the host gets or has: all five where apt installs recommended packages, only those
+       already installed where `APT::Install-Recommends` is off. The role reads both, apt's setting
+       and the installed providers, only for a pinned server. The separate client task is skipped,
+       so neither a client pin nor `mariadb_client_pkg_state: latest` can move the server.
      - A client pin that differs from the server's, also when the server has none: the role fails
        with a message that names both variables, before it installs anything. Left to apt, the
        outcome depends on the versions: it refuses, or upgrades the pinned server.
      - Without the server: a client pin installs `mariadb-client` and `mariadb-client-core`.
    - The first option cannot install an older version, and the third leaves a file on the host that
      outlives the variable.
-   - A pin installs the five provider packages also where apt's `Install-Recommends` is off. That is a
-     change for such a host, about 700 KiB plus small compression libraries, and only with a pinned
-     server; without a pin apt's setting decides as before. Following the setting needs two more
-     lookups on every pinned run, apt's configuration and the installed plugins, because a plugin of
-     another version that is already there stops the server too. The README names the change.
-   - To reverse: in `tasks/package.yml`, list only the named package and drop the check.
+   - To reverse: in `tasks/package.yml`, list only the named package and drop the check
+     and the two lookups.
