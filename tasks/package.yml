@@ -1,10 +1,39 @@
 ---
 
+- name: Refuse a client version that contradicts the server's
+  ansible.builtin.assert:
+    that: mariadb_client_pkg_version == mariadb_server_pkg_version
+    fail_msg: >-
+      mariadb_client_pkg_version ({{ mariadb_client_pkg_version }}) must equal
+      mariadb_server_pkg_version ({{ mariadb_server_pkg_version or 'not set' }}) on a host with the
+      server. Set only mariadb_server_pkg_version; it covers the client too.
+    quiet: true
+  when:
+    - mariadb_server_install | bool
+    - mariadb_client_install | bool
+    - mariadb_client_pkg_version is truthy
+
+- name: Look up which plugins must match a pinned server
+  when: mariadb_server_install | bool and mariadb_server_pkg_version is truthy
+  block:
+    - name: Read whether apt installs recommended packages
+      ansible.builtin.command: apt-config shell recommends APT::Install-Recommends/b
+      changed_when: false
+      check_mode: false
+      register: mariadb_apt_recommends
+
+    - name: Read the installed plugins
+      ansible.builtin.command:
+        argv: [dpkg-query, -W, -f, '${db:Status-Status} ${Package}\n', 'mariadb-plugin-provider-*']
+      changed_when: false
+      failed_when: mariadb_installed_plugins.rc not in [0, 1]
+      check_mode: false
+      register: mariadb_installed_plugins
+
 - name: Install the server
   ansible.builtin.apt:
-    name:
-      - "mariadb-server{{ '=' ~ mariadb_server_pkg_version if mariadb_server_pkg_version else '' }}"
-      - python3-pymysql
+    name: "{{ ['python3-pymysql'] + (mariadb_server_packages | product([mariadb_server_pkg_version]) | map('join', '='))
+      if mariadb_server_pkg_version else ['python3-pymysql', 'mariadb-server'] }}"
     state: "{{ 'present' if mariadb_server_pkg_version else mariadb_server_pkg_state }}"
     update_cache: true
     cache_valid_time: 3600
@@ -12,8 +41,11 @@
 
 - name: Install the client
   ansible.builtin.apt:
-    name: "mariadb-client{{ '=' ~ mariadb_client_pkg_version if mariadb_client_pkg_version else '' }}"
+    name: "{{ mariadb_client_packages | product([mariadb_client_pkg_version]) | map('join', '=')
+      if mariadb_client_pkg_version else 'mariadb-client' }}"
     state: "{{ 'present' if mariadb_client_pkg_version else mariadb_client_pkg_state }}"
     update_cache: true
     cache_valid_time: 3600
-  when: mariadb_client_install | bool
+  when:
+    - mariadb_client_install | bool
+    - not (mariadb_server_install | bool and mariadb_server_pkg_version is truthy)
