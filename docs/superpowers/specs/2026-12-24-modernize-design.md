@@ -59,6 +59,7 @@ Tested in systemd containers of both systems, except where noted as read from th
 | Replication modes | `getslave`, `getmaster`, `changemaster` | removed from the module |
 | Replica check | expects the module to fail when there is no replica | the module now succeeds with `Is_Replica: false`, so replication would never be set up |
 | Replication start | never started explicitly | works only if a later restart happens to start it |
+| Stopped server | account tasks run before the service task | with `mariadb_service_state: stopped`, every later run fails, also one that sets it back to `started` (read from the code) |
 | Binary log position | read before the config restart | the primary has no binary log yet on a first run |
 | `community.mysql` | the collection the old names map to | 5.x is a deprecated redirect to `ansible.mysql` |
 | `log_error` default | `/var/log/mysql/error.log` | the directory does not exist; the server logs an error and falls back to the journal |
@@ -106,22 +107,29 @@ distribution now ships others (`thread_stack`, the query cache): they still work
 The anonymous users, root at the host's name and the `test` database are still removed. The
 separate `FLUSH PRIVILEGES` task goes: account statements take effect at once.
 
-**Restart.** `meta: flush_handlers` runs after the configuration import and before replication,
-without a condition because `flush_handlers` does not support one. The binary log is then active
-before its position is read, and `mariadb_service_state: stopped` is no longer undone by a restart
-at the end of the play. The handler becomes `Restart mariadb` and still listens to
-`mariadb_restart`. The service is addressed as `mariadb` instead of its alias `mysql`.
+**Order and service state.** The configuration import writes the files first, then makes sure the
+server runs, then handles the accounts. A corrected file can so repair a server that does not start.
+- `mariadb_service_state` other than `stopped`: the server is started before the account tasks.
+- `stopped`: the role never starts the server. The account and replication tasks run only while its
+  socket exists, as on a first install, where the package has just started it.
+
+**Restart.** The handler becomes `Restart mariadb`, still listens to `mariadb_restart`, and does
+nothing when the wanted state is `stopped`. It runs at the end of the play, as today. Only on a host
+with `mariadb_role` does `meta: flush_handlers` run it earlier, between configuration and
+replication, so that the binary log is active before its position is read. The service is addressed
+as `mariadb` instead of its alias `mysql`.
 
 **Replication.** `mariadb_role` keeps its values `master` and `slave`.
 1. On a `master`: create the users in `mariadb_replication_user`, showing only their names.
-2. On a `slave`: read the replica status. Only when it is not a replica yet and
-   `mariadb_replication_master` is set:
-   a. read the binary log position on the primary (delegated), and fail with a clear message when
-      its binary log is off;
-   b. point the replica at the primary, then start it.
+2. On a `slave` with `mariadb_replication_master` set, read the replica status. Then:
+   a. not a replica yet: read the binary log position on the primary (delegated), fail with a clear
+      message when its binary log is off, and point the replica at the primary;
+   b. just pointed, or one of its two threads reads `No`: start it, with `fail_on_error`.
 
-The start belongs to step b because the module reports a change every time it runs. Tested on both
-systems: replication runs, and Debian 13's default TLS verification between the servers passes.
+Step b looks at the threads because the module calls a configured but stopped server a replica, so
+a run that broke off after step a would otherwise never be finished. It is conditional because the
+module reports a change every time it starts a replica. Tested on both systems: replication runs,
+and Debian 13's default TLS verification between the servers passes.
 As before, the user supplies `server_id`, `log_bin` and `bind-address` in `mariadb_config_files`.
 The primary must have been configured by the role first.
 
@@ -146,9 +154,10 @@ The README lists these under "Upgrading".
    accepts `installed`.
 5. The four configuration defaults above. A playbook that sets its own `mariadb_config_files` is not
    affected.
-6. A changed configuration restarts MariaDB during the role, not at the end of the play. Handlers
-   already notified by other roles run at that point too.
-7. Replication is started once it is configured.
+6. On a host with `mariadb_role`, a changed configuration restarts MariaDB during the role, not at
+   the end of the play. Handlers already notified by other roles run at that point too.
+7. A `slave` with `mariadb_replication_master` set is started when it is configured, and again
+   when a later run finds it stopped.
 8. `mariadb_root_config` is gone; it never had an effect.
 9. Only Ubuntu 24.04 and Debian 13 are supported. Other versions are untested.
 
@@ -174,8 +183,9 @@ The primary sets a root password; the replica leaves it unset. That covers both 
 | Accounts | no anonymous user, no root at the host's name, no `test` database |
 
 Also checked by hand during the run, on one system each: a pinned server and client version, a
-changed root password, a host whose root has a password but no socket login, and
-`mariadb_service_state: stopped`.
+changed root password, a host whose root has a password but no socket login,
+`mariadb_service_state: stopped` twice and then `started`, a replica that was configured but never
+started, and a client-only host.
 
 ## Rejected alternatives
 
@@ -193,7 +203,7 @@ changed root password, a host whose root has a password but no socket login, and
 
 - **An existing server gets new defaults and restarts.** Anyone who runs the role again on a live
   server sees this. It is in the README; `--check --diff` shows the file changes first.
-- **The `flush_handlers` change reaches other roles' handlers.** Named in the README; the
-  alternative is a replica that cannot be configured in one run.
-- **Containers are not full machines.** They run the real packages under systemd, which covers
-  everything the role manages; kernel and disk settings are outside it.
+- **The early restart reaches other roles' handlers**, on replication hosts only. Named in the
+  README; the alternative is a replica that cannot be configured in one run.
+- **A replica stopped on purpose is started by the next run.** Named in the README; `slave` states
+  that the host replicates.
