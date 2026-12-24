@@ -224,12 +224,15 @@ password in between.
    program under the older package.
    - Options: pin only the named package, as the signed text said; pin what belongs to it; write an
      apt preferences file.
-   - Taken: the second. A server pin applies to `mariadb-server`, `mariadb-server-core`,
-     `mariadb-client` and `mariadb-client-core`; a client pin to the last two. The first cannot
-     install an older version, and the third leaves a file on the host that outlives the variable.
-   - A server pin so also decides the client's version. On a host with the server, an older client
-     cannot be installed beside a newer server: a client pin that differs from the server's version,
-     also when the server is not pinned, makes the run fail in apt, with nothing downgraded. The role
-     does not pin the server to follow the client, which would change a server nobody asked to pin.
-     The README says to pin the server there; the client pin is for hosts with only the client.
-   - To reverse: list only the named package again in `tasks/package.yml`.
+   - Taken: the second, with one rule for hosts that run both: **where the role installs the server,
+     the server's version decides alone.**
+     - Server pinned: one apt transaction installs `mariadb-server`, `mariadb-server-core`,
+       `mariadb-client` and `mariadb-client-core` in that version. The separate client task is
+       skipped, so neither a client pin nor `mariadb_client_pkg_state: latest` can move the server.
+     - A client pin that differs from the server's, also when the server has none: the role fails
+       with a message that names both variables, before it installs anything. Left to apt, the
+       outcome depends on the versions: it refuses, or upgrades the pinned server.
+     - Without the server: a client pin installs `mariadb-client` and `mariadb-client-core`.
+   - The first option cannot install an older version, and the third leaves a file on the host that
+     outlives the variable.
+   - To reverse: in `tasks/package.yml`, list only the named package and drop the check.
