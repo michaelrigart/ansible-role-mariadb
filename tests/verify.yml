@@ -65,19 +65,6 @@
       changed_when: false
       failed_when: verify_password.stdout != 'root@localhost'
 
-- name: Check that root has no password by default
-  hosts: mariadb-replica
-  tasks:
-    - name: Try to log in over TCP as another system user
-      ansible.builtin.command:
-        argv: [runuser, -u, nobody, --, mariadb, -h127.0.0.1, -uroot, -NBe, SELECT CURRENT_USER()]
-      environment:
-        MYSQL_PWD: "{{ item }}"
-      loop: ['123456789', '']
-      register: verify_refused
-      changed_when: false
-      failed_when: "\"Access denied for user 'root'\" not in verify_refused.stderr"
-
 - name: Write a row on the primary
   hosts: mariadb-primary
   tasks:
@@ -107,3 +94,25 @@
       failed_when: >-
         'Slave_IO_Running: Yes' not in verify_replica.stdout
         or 'Slave_SQL_Running: Yes' not in verify_replica.stdout
+
+- name: Check that root has no password by default, nor the primary's
+  hosts: mariadb-replica
+  tasks:
+    - name: Try to log in over TCP as another system user
+      ansible.builtin.command:
+        argv: [runuser, -u, nobody, --, mariadb, -h127.0.0.1, -uroot, -NBe, SELECT CURRENT_USER()]
+      environment:
+        MYSQL_PWD: "{{ item }}"
+      loop: ['123456789', '', "{{ hostvars['mariadb-primary'].mariadb_root_password }}"]
+      register: verify_refused
+      changed_when: false
+      failed_when: "\"Access denied for user 'root'\" not in verify_refused.stderr"
+
+- name: Check that root's password stays out of the binary log
+  hosts: mariadb-primary
+  tasks:
+    - name: Read the binary log
+      ansible.builtin.shell: mariadb-binlog /var/lib/mysql/mysql-bin.??????
+      register: verify_binlog
+      changed_when: false
+      failed_when: "'CREATE TABLE replicated.t' not in verify_binlog.stdout or 'ALTER USER root' in verify_binlog.stdout"

@@ -80,5 +80,8 @@
               IDENTIFIED VIA mysql_native_password USING PASSWORD(%s) OR unix_socket
             positional_args:
               - '{{ mariadb_root_password | string }}'
+            # The binary log would keep the password readable and give it to every replica
+            session_vars:
+              sql_log_bin: 0
           no_log: true
           when: mariadb_root_login.query_result[0][0].wanted == 0
