@@ -63,7 +63,7 @@ Docker, GitHub Actions.
   `login_password`, `login_unix_socket`), into which task 2 adds replication.
 - Handler `Restart mariadb`, `listen: mariadb_restart`.
 
-- [ ] **Step 1: Write the test.**
+- [x] **Step 1: Write the test.**
   - `tests/Dockerfile`: `ARG IMAGE`, `FROM ${IMAGE}`; installs `python3 python3-apt systemd
     systemd-sysv` without recommends; removes `/usr/sbin/policy-rc.d`, which would stop the package
     from starting the server as on a real host; runs `/sbin/init`.
@@ -97,10 +97,10 @@ Docker, GitHub Actions.
     | both | the journal of the current server start has no `Can't create file` |
     | both | no account with an empty name, none for root except at `localhost`, no `test` database |
 
-- [ ] **Step 2: Run it against the unchanged role.** `tests/run.sh debian:13`. Expected: FAIL, the
+- [x] **Step 2: Run it against the unchanged role.** `tests/run.sh debian:13`. Expected: FAIL, the
   role does not parse (`ansible.builtin.include` was removed).
 
-- [ ] **Step 3: Write the role.**
+- [x] **Step 3: Write the role.**
   - `tasks/package.yml`, two tasks. Server: `mariadb-server` (with `=<version>` when
     `mariadb_server_pkg_version` is set) and `python3-pymysql`; client: `mariadb-client` likewise.
     `state` is `present` for a pinned version, else the `_pkg_state` variable.
@@ -126,13 +126,13 @@ Docker, GitHub Actions.
   - `meta/main.yml`: as in the spec, plus `role_name: mariadb` and `namespace: michaelrigart`, which
     lint needs because the folder name is not the role's name.
 
-- [ ] **Step 4: Run it.** `tests/run.sh debian:13` and `tests/run.sh ubuntu:24.04`, at the same
+- [x] **Step 4: Run it.** `tests/run.sh debian:13` and `tests/run.sh ubuntu:24.04`, at the same
   time. Expected: exit 0 for both.
 
-- [ ] **Step 5: Lint.** `ansible-playbook -i tests/inventory --syntax-check tests/test.yml` and
+- [x] **Step 5: Lint.** `ansible-playbook -i tests/inventory --syntax-check tests/test.yml` and
   `ansible-lint --strict`, on everything but `tasks/replication.yml`. Expected: no findings.
 
-- [ ] **Step 6: Commit** the test and the role together; the old role cannot run under any test.
+- [x] **Step 6: Commit** the test and the role together; the old role cannot run under any test.
   Then a task review by `sp-reviewer`: it handles root's login, and later tasks use its interfaces.
 
 ### Task 2: Replication
@@ -143,13 +143,13 @@ Docker, GitHub Actions.
 - Rewrite: `tasks/replication.yml`
 - Modify: `tasks/main.yml`, `tests/verify.yml`, both files in `tests/host_vars/`
 
-- [ ] **Step 1: Extend the test.** Primary: `mariadb_role: master` and one replication user.
+- [x] **Step 1: Extend the test.** Primary: `mariadb_role: master` and one replication user.
   Replica: `mariadb_role: slave`, `mariadb_replication_master: mariadb-primary` and the same user.
   The user's password contains `'`, `"`, `%s` and `\`.
   `tests/verify.yml` writes a row on the primary, then asserts on the replica that both threads read
   `Yes` and that the row arrives within 30 seconds.
-- [ ] **Step 2: Run it.** Expected: FAIL in `verify.yml`, no replica status.
-- [ ] **Step 3: Write it.**
+- [x] **Step 2: Run it.** Expected: FAIL in `verify.yml`, no replica status.
+- [x] **Step 3: Write it.**
   - `tasks/main.yml`: inside the login block, after the configuration import: `meta:
     flush_handlers`, then the import of `replication.yml`. Both only when `mariadb_role` is defined
     and `mariadb_service_state` is not `stopped`; tags `configuration` and `replication`.
@@ -163,8 +163,8 @@ Docker, GitHub Actions.
       module's `changeprimary`: it puts values into the statement unescaped, so a quote or a
       backslash in the password breaks it. Checked with and without `NO_BACKSLASH_ESCAPES`.
     - Start: `mysql_replication` with `startreplica` and `fail_on_error: true`.
-- [ ] **Step 4: Run it** on both systems at the same time. Expected: exit 0, second run `changed=0`.
-- [ ] **Step 5: Lint, then commit.** The controller's own check; no later task builds on it.
+- [x] **Step 4: Run it** on both systems at the same time. Expected: exit 0, second run `changed=0`.
+- [x] **Step 5: Lint, then commit.** The controller's own check; no later task builds on it.
 
 ### Task 3: The cases the test does not cover
 
@@ -172,7 +172,7 @@ Docker, GitHub Actions.
 
 **Files:** none, unless a case fails; a failing case is fixed in the file that owns it, test first.
 
-- [ ] **Step 1:** in containers kept from the same image, one system each, check and record:
+- [x] **Step 1:** in containers kept from the same image, one system each, check and record:
 
   | Case | Expected |
   |---|---|
@@ -189,7 +189,7 @@ Docker, GitHub Actions.
   | Fresh pair with `stopped`, twice, then a changed root password, then `started` | second run `changed=0` and server down; after `started`: replication runs and the new password works |
   | `--check --diff` on a configured host with one changed setting | shows the change, no failure |
 
-- [ ] **Step 2: Commit** any fix, one commit per cause.
+- [x] **Step 2: Commit** any fix, one commit per cause.
 
 ### Task 4: CI, collection requirement and README
 
@@ -199,21 +199,21 @@ Docker, GitHub Actions.
 - Create: `.github/workflows/ci.yml`, `requirements.yml`
 - Rewrite: `README.md`
 
-- [ ] **Step 1: `requirements.yml`:** collection `ansible.mysql`, version `>=5.0.0,<6.0.0`.
-- [ ] **Step 2: `.github/workflows/ci.yml`:** `on: pull_request`; `permissions: contents: read`;
+- [x] **Step 1: `requirements.yml`:** collection `ansible.mysql`, version `>=5.0.0,<6.0.0`.
+- [x] **Step 2: `.github/workflows/ci.yml`:** `on: pull_request`; `permissions: contents: read`;
   Python 3.13; `pip install ansible==14.2.0 ansible-lint==26.11.1`; `persist-credentials: false`.
   - `actions/checkout` at `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1),
     `actions/setup-python` at `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0).
   - Job `lint`: the syntax check, whose output must not contain `DEPRECATION WARNING`, then
     `ansible-lint --strict`.
   - Job `role`: matrix `ubuntu:24.04` and `debian:13`, `fail-fast: false`, `tests/run.sh`.
-- [ ] **Step 3: README:** requirements, every variable with its default and meaning, an example with
+- [x] **Step 3: README:** requirements, every variable with its default and meaning, an example with
   a root password and one with replication, how to run the tests, and "Upgrading" with the ten
   points of the spec's Changes for users.
-- [ ] **Step 4: Verify:** both lint commands pass on the whole repository; a deliberate
+- [x] **Step 4: Verify:** both lint commands pass on the whole repository; a deliberate
   `include:` and a deliberate deprecated call each make the lint job's commands fail, then are
   reverted.
-- [ ] **Step 5: Commit.**
+- [x] **Step 5: Commit.**
 
 ### Finish
 
