@@ -24,7 +24,8 @@ Docker, GitHub Actions.
 - No dependency beyond the mandate's list.
 - Every `register` name starts with `mariadb_`. File modes are quoted. Every module name is fully
   qualified.
-- No password reaches Ansible's output: `no_log` or a loop label on each task that handles one.
+- No password reaches Ansible's output: `no_log` on every task that handles one. A loop label is not
+  enough, because a failed item is printed whole.
 
 ## Review focus
 
@@ -44,7 +45,8 @@ Docker, GitHub Actions.
 **Depends on:** nothing.
 
 **Files:**
-- Create: `tests/Dockerfile`, `tests/run.sh`, `tests/verify.yml`, `tests/group_vars/mariadb.yml`,
+- Create: `tests/Dockerfile`, `tests/run.sh`, `tests/seed.yml`, `tests/verify.yml`,
+  `tests/group_vars/mariadb.yml`,
   `tests/host_vars/mariadb-primary.yml`, `tests/host_vars/mariadb-replica.yml`
 - Rewrite: `tests/inventory`, `tests/test.yml`, `tasks/main.yml`, `tasks/package.yml`,
   `tasks/configuration.yml`, `handlers/main.yml`, `meta/main.yml`, both templates
@@ -66,7 +68,12 @@ Docker, GitHub Actions.
     from starting the server as on a real host; runs `/sbin/init`.
   - `tests/run.sh`: `set -eu`; builds, creates the network, starts both containers, waits at most 60
     seconds for systemd, runs `tests/test.yml` twice, fails when the second recap has a `changed=`
-    other than 0, runs `tests/verify.yml`. A trap removes containers and network on every exit.
+    other than 0, runs `tests/seed.yml`, `tests/test.yml` once more and `tests/verify.yml`. A trap
+    removes containers and network on every exit.
+  - `tests/seed.yml` creates on the replica what the role must remove, because a fresh install has
+    none of it: the anonymous user at `localhost` and at the host's name, root at the host's name,
+    and the `test` database. It checks that all four exist. Only on the replica: on the primary the
+    removals would also reach the replica through the binary log, and fail there.
   - `tests/group_vars/mariadb.yml`: reads the role's own default `mariadb_config_files` from
     `defaults/main.yml`, so the test covers the defaults, and adds one file per host with
     `server_id` (primary 1, replica 2); on the primary also `log_bin = mysql-bin` and
@@ -82,10 +89,10 @@ Docker, GitHub Actions.
     | both | service `mariadb` is active and enabled |
     | both | `mariadb -NBe 'SELECT CURRENT_USER()'` as root, no password: `root@localhost` |
     | primary | as `nobody`, over `127.0.0.1`, with the password: `root@localhost` |
-    | replica | as `nobody`, over `127.0.0.1`, with `123456789` and with none: exit code not 0 |
+    | replica | as `nobody`, over `127.0.0.1`, with `123456789` and with none: fails with `Access denied for user 'root'` |
     | both | `mariadb-binlog --version` exits 0 |
     | both | `@@max_binlog_size` is `104857600`; `@@server_id` is the host's |
-    | both | `mariadb-admin --defaults-file=/etc/mysql/debian.cnf ping` exits 0 |
+    | both | `mariadb --defaults-file=/etc/mysql/debian.cnf -NBe 'SELECT CURRENT_USER()'`: `root@localhost` |
     | both | the journal of the current server start has no `Can't create file` |
     | both | no account with an empty name, none for root except at `localhost`, no `test` database |
 
@@ -146,7 +153,7 @@ Docker, GitHub Actions.
     and `mariadb_service_state` is not `stopped`; tags `configuration` and `replication`.
   - `tasks/replication.yml`: the spec's Replication section, with `getreplica`, `getprimary`
     (delegated, failing unless `Is_Primary`), `changeprimary` and `startreplica` with
-    `fail_on_error: true`. The user loop shows `item.name` only.
+    `fail_on_error: true`. The user task and `changeprimary` have `no_log`.
 - [ ] **Step 4: Run it** on both systems at the same time. Expected: exit 0, second run `changed=0`.
 - [ ] **Step 5: Lint, then commit.** The controller's own check; no later task builds on it.
 
