@@ -238,4 +238,9 @@ password in between.
      - Without the server: a client pin installs `mariadb-client` and `mariadb-client-core`.
    - The first option cannot install an older version, and the third leaves a file on the host that
      outlives the variable.
+   - A pin installs the five provider packages also where apt's `Install-Recommends` is off. That is a
+     change for such a host, about 700 KiB plus small compression libraries, and only with a pinned
+     server; without a pin apt's setting decides as before. Following the setting needs two more
+     lookups on every pinned run, apt's configuration and the installed plugins, because a plugin of
+     another version that is already there stops the server too. The README names the change.
    - To reverse: in `tasks/package.yml`, list only the named package and drop the check.
