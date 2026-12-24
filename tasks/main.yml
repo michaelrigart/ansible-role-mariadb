@@ -16,6 +16,20 @@
       when: mariadb_server_install | bool
       tags: configuration
 
+    - name: Apply a changed configuration before setting up replication
+      ansible.builtin.meta: flush_handlers
+      when: mariadb_role is defined and mariadb_service_state != 'stopped'
+      tags:
+        - configuration
+        - replication
+
+    - name: Set up replication
+      ansible.builtin.import_tasks: replication.yml
+      when: mariadb_role is defined and mariadb_service_state != 'stopped'
+      tags:
+        - configuration
+        - replication
+
 - name: Start or stop the service
   ansible.builtin.service:
     name: mariadb

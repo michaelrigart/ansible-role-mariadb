@@ -77,3 +77,33 @@
       register: verify_refused
       changed_when: false
       failed_when: "\"Access denied for user 'root'\" not in verify_refused.stderr"
+
+- name: Write a row on the primary
+  hosts: mariadb-primary
+  tasks:
+    - name: Write the row
+      ansible.builtin.command:
+        argv:
+          - mariadb
+          - -e
+          - CREATE OR REPLACE DATABASE replicated; CREATE TABLE replicated.t SELECT 'arrived' AS v
+      changed_when: true
+
+- name: Check replication
+  hosts: mariadb-replica
+  tasks:
+    - name: Wait for the row
+      ansible.builtin.command: mariadb -NBe 'SELECT v FROM replicated.t'
+      register: verify_row
+      changed_when: false
+      until: verify_row.stdout == 'arrived'
+      retries: 30
+      delay: 1
+
+    - name: Read the replica's threads
+      ansible.builtin.command: mariadb -e 'SHOW REPLICA STATUS\G'
+      register: verify_replica
+      changed_when: false
+      failed_when: >-
+        'Slave_IO_Running: Yes' not in verify_replica.stdout
+        or 'Slave_SQL_Running: Yes' not in verify_replica.stdout

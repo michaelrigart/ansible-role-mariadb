@@ -1,4 +1,7 @@
 ---
+mariadb_role: slave
+mariadb_replication_master: mariadb-primary
+
 test_server_id: 2
 test_config_file:
   name: 90-test

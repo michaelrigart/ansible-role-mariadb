@@ -1,5 +1,6 @@
 ---
 mariadb_root_password: 'r''o"o%st$\pass'
+mariadb_role: master
 
 test_server_id: 1
 test_config_file:

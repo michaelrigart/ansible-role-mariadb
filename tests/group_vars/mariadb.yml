@@ -2,3 +2,7 @@
 test_role_defaults: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../defaults/main.yml') | from_yaml }}"
 
 mariadb_config_files: "{{ test_role_defaults.mariadb_config_files + [test_config_file] }}"
+
+mariadb_replication_user:
+  - name: replicator
+    password: 'r''e"p%sl\ica'
