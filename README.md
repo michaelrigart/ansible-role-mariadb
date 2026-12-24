@@ -107,7 +107,8 @@ What changes for a playbook that used the role before it supported ansible-core 
 1. ansible-core 2.21 and the `ansible.mysql` collection are required.
 2. `mariadb_root_password` has no default. A playbook that relied on `123456789` must set it.
 3. The root password no longer replaces socket login; both work. The role always logs in as
-   `root`, whatever user or socket `/root/.my.cnf` names. A password set on a primary no longer reaches its replicas.
+   `root`, whatever user or socket `/root/.my.cnf` names. A password set on a primary no longer
+   reaches its replicas.
 4. `mariadb_server_pkg_state` and `mariadb_client_pkg_state` default to `present`. Ansible no longer
    accepts `installed`.
 5. In the default configuration, `log_error`, `lc-messages-dir` and the client section's

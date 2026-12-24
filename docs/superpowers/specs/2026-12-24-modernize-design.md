@@ -1,7 +1,8 @@
 # Modernize the MariaDB role
 
 **Date:** 2026-12-24
-**Status:** In progress
+**Status:** Implemented
+**PR:** https://github.com/michaelrigart/ansible-role-mariadb/pull/1
 **Sign-off:** Michaël Rigart, 2026-12-24, in the line's pane: "I follow your recommendations"
 **Size:** about 350 lines of non-test code, added plus deleted: every file under `tasks/`,
 `defaults/`, `handlers/`, `meta/` and `templates/` (about 330 lines today, many rewritten in place)

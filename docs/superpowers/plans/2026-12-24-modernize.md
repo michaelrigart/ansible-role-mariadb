@@ -15,6 +15,8 @@ Docker, GitHub Actions.
 
 **Spec:** `docs/superpowers/specs/2026-12-24-modernize-design.md`
 
+**Status:** completed, do not run again; https://github.com/michaelrigart/ansible-role-mariadb/pull/1
+
 ## Global constraints
 
 - Touch only this repository, on `feat/modernize`.
@@ -217,7 +219,7 @@ Docker, GitHub Actions.
 
 ### Finish
 
-- [ ] Run the full suite on the final commit: both lint commands and `tests/run.sh` for both images.
-- [ ] `change-facts origin/master...HEAD` against the spec's size estimate.
-- [ ] Final review by `sp-architect`, Codex's pre-merge review, spec status `Implemented`, push, PR,
+- [x] Run the full suite on the final commit: both lint commands and `tests/run.sh` for both images.
+- [x] `change-facts origin/master...HEAD` against the spec's size estimate.
+- [x] Final review by `sp-architect`, Codex's pre-merge review, spec status `Implemented`, push, PR,
   CI green.
