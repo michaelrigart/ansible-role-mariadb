@@ -24,8 +24,9 @@ Docker, GitHub Actions.
 - No dependency beyond the mandate's list.
 - Every `register` name starts with `mariadb_`. File modes are quoted. Every module name is fully
   qualified.
-- No password reaches Ansible's output: `no_log` on every task that handles one. A loop label is not
-  enough, because a failed item is printed whole.
+- No password reaches Ansible's output. A password goes only into a module parameter that Ansible
+  hides itself (`password`, `primary_password`); a task that passes one any other way has `no_log`. No
+  loop item holds one: a label is not enough, because a failed item is printed whole.
 
 ## Review focus
 
@@ -153,7 +154,8 @@ Docker, GitHub Actions.
     and `mariadb_service_state` is not `stopped`; tags `configuration` and `replication`.
   - `tasks/replication.yml`: the spec's Replication section, with `getreplica`, `getprimary`
     (delegated, failing unless `Is_Primary`), `changeprimary` and `startreplica` with
-    `fail_on_error: true`. The user task and `changeprimary` have `no_log`.
+    `fail_on_error: true`. The user task loops over the names and looks each password up by the
+    loop's index.
 - [ ] **Step 4: Run it** on both systems at the same time. Expected: exit 0, second run `changed=0`.
 - [ ] **Step 5: Lint, then commit.** The controller's own check; no later task builds on it.
 
