@@ -221,5 +221,6 @@ Docker, GitHub Actions.
 
 - [x] Run the full suite on the final commit: both lint commands and `tests/run.sh` for both images.
 - [x] `change-facts origin/master...HEAD` against the spec's size estimate.
-- [x] Final review by `sp-architect`, Codex's pre-merge review, spec status `Implemented`, push, PR,
-  CI green.
+- [x] Final review by `sp-architect`, Codex's pre-merge review, spec status `Implemented`.
+
+Then push and open the PR. Its CI result is on the PR, not in this plan.
