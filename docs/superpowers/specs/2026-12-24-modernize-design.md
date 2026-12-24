@@ -227,6 +227,9 @@ password in between.
    - Taken: the second. A server pin applies to `mariadb-server`, `mariadb-server-core`,
      `mariadb-client` and `mariadb-client-core`; a client pin to the last two. The first cannot
      install an older version, and the third leaves a file on the host that outlives the variable.
-   - A server pin so also decides the client's version. A different client pin on the same host fails
-     in apt; the README says to give both the same version.
+   - A server pin so also decides the client's version. On a host with the server, an older client
+     cannot be installed beside a newer server: a client pin that differs from the server's version,
+     also when the server is not pinned, makes the run fail in apt, with nothing downgraded. The role
+     does not pin the server to follow the client, which would change a server nobody asked to pin.
+     The README says to pin the server there; the client pin is for hosts with only the client.
    - To reverse: list only the named package again in `tasks/package.yml`.
