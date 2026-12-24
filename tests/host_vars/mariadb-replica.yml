@@ -1,0 +1,16 @@
+---
+mariadb_role: slave
+mariadb_replication_master: mariadb-primary
+
+test_server_id: 2
+test_config_file:
+  name: 90-test
+  location: mariadb.conf.d
+  config:
+    mysqld:
+      - server_id = 2
+      - general_log = 1
+      - general_log_file = general.log
+      - slow_query_log = 1
+      - slow_query_log_file = slow.log
+      - long_query_time = 0

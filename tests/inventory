@@ -1,1 +1,7 @@
-localhost
+[mariadb]
+mariadb-primary ansible_host="{{ lookup('ansible.builtin.env', 'MARIADB_TEST_PREFIX') }}-primary"
+mariadb-replica ansible_host="{{ lookup('ansible.builtin.env', 'MARIADB_TEST_PREFIX') }}-replica"
+
+[mariadb:vars]
+ansible_connection=community.docker.docker
+ansible_python_interpreter=/usr/bin/python3

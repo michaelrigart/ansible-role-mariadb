@@ -1,3 +1,5 @@
-- hosts: all
+---
+- name: Apply the role
+  hosts: mariadb
   roles:
-    - { role: ../../ansible-role-mariadb, become: true }
+    - role: "{{ playbook_dir }}/.." # noqa: role-name[path]

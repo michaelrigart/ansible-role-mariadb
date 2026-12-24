@@ -1,0 +1,24 @@
+---
+
+mariadb_socket_path: /run/mysqld/mysqld.sock
+
+# For statements that carry a password: the general and slow query logs would keep it readable.
+mariadb_unlogged_session:
+  sql_log_off: 1
+  slow_query_log: 0
+
+# What a pinned version covers. The packages cannot be mixed with other versions.
+mariadb_client_packages:
+  - mariadb-client
+  - mariadb-client-core
+mariadb_server_packages: "{{ ['mariadb-server', 'mariadb-server-core'] + mariadb_client_packages + mariadb_server_plugins }}"
+
+# The server recommends these: a host has all of them, or only what was installed by hand.
+mariadb_server_plugins: "{{ mariadb_recommended_plugins if 'true' in mariadb_apt_recommends.stdout
+  else mariadb_installed_plugins.stdout_lines | select('match', 'installed ') | map('split') | map('last') }}"
+mariadb_recommended_plugins:
+  - mariadb-plugin-provider-bzip2
+  - mariadb-plugin-provider-lz4
+  - mariadb-plugin-provider-lzma
+  - mariadb-plugin-provider-lzo
+  - mariadb-plugin-provider-snappy

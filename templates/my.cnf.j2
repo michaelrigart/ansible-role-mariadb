@@ -1,4 +1,4 @@
-{% for section, config in mariadb_config.iteritems() %}
+{% for section, config in mariadb_config.items() %}
 [{{ section }}]
 {% for value in config %}
 {{ value }}

@@ -1,0 +1,30 @@
+---
+- name: Leave root as an older version of the role did, with a password only
+  hosts: mariadb-primary
+  tasks:
+    - name: Take root's socket login away
+      ansible.mysql.mysql_query:
+        query: ALTER USER root@localhost IDENTIFIED BY %s
+        positional_args:
+          - '{{ mariadb_root_password }}'
+        login_user: root
+        login_password: '{{ mariadb_root_password }}'
+        login_unix_socket: /run/mysqld/mysqld.sock
+        session_vars:
+          sql_log_bin: 0
+          sql_log_off: 1
+          slow_query_log: 0
+      no_log: true
+
+- name: Create what the role must remove
+  hosts: mariadb-replica
+  tasks:
+    - name: Create the accounts and the database
+      ansible.builtin.command:
+        argv:
+          - mariadb
+          - -e
+          - >-
+            CREATE USER ''@'localhost'; CREATE USER ''@'{{ ansible_facts['hostname'] }}';
+            CREATE USER 'root'@'{{ ansible_facts['hostname'] }}'; CREATE DATABASE test;
+      changed_when: true

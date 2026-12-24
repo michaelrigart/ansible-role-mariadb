@@ -1,36 +1,51 @@
 ---
 
-- name: install specific mariadb server version
-  apt:
-    pkg: 'mariadb-server={{ mariadb_server_pkg_version }}'
-    state: installed
-    update_cache: yes
-    cache_valid_time: 3600
-  when: mariadb_server_install and mariadb_server_pkg_version
+- name: Refuse a client version that contradicts the server's
+  ansible.builtin.assert:
+    that: mariadb_client_pkg_version == mariadb_server_pkg_version
+    fail_msg: >-
+      mariadb_client_pkg_version ({{ mariadb_client_pkg_version }}) must equal
+      mariadb_server_pkg_version ({{ mariadb_server_pkg_version or 'not set' }}) on a host with the
+      server. Set only mariadb_server_pkg_version; it covers the client too.
+    quiet: true
+  when:
+    - mariadb_server_install | bool
+    - mariadb_client_install | bool
+    - mariadb_client_pkg_version is truthy
 
-- name: install current/latest mariadb server version
-  apt:
-    pkg: '{{ item }}'
-    state: '{{ mariadb_server_pkg_state }}'
-    update_cache: yes
-    cache_valid_time: 3600
-  with_items:
-    - mariadb-server
-    - python-mysqldb
-  when: mariadb_server_install and not mariadb_server_pkg_version
+- name: Look up which plugins must match a pinned server
+  when: mariadb_server_install | bool and mariadb_server_pkg_version is truthy
+  block:
+    - name: Read whether apt installs recommended packages
+      ansible.builtin.command: apt-config shell recommends APT::Install-Recommends/b
+      changed_when: false
+      check_mode: false
+      register: mariadb_apt_recommends
 
-- name: install specific mariadb client version
-  apt:
-    pkg: 'mariadb_client={{ mariadb_client_pkg_version }}'
-    state: installed
-    update_cache: yes
-    cache_valid_time: 3600
-  when: mariadb_client_install and mariadb_client_pkg_version
+    - name: Read the installed plugins
+      ansible.builtin.command:
+        argv: [dpkg-query, -W, -f, '${db:Status-Status} ${Package}\n', 'mariadb-plugin-provider-*']
+      changed_when: false
+      failed_when: mariadb_installed_plugins.rc not in [0, 1]
+      check_mode: false
+      register: mariadb_installed_plugins
 
-- name: install current/latest mariadb client version
-  apt:
-    pkg: mariadb-client
-    state: '{{ mariadb_client_pkg_state }}'
-    update_cache: yes
+- name: Install the server
+  ansible.builtin.apt:
+    name: "{{ ['python3-pymysql'] + (mariadb_server_packages | product([mariadb_server_pkg_version]) | map('join', '='))
+      if mariadb_server_pkg_version else ['python3-pymysql', 'mariadb-server'] }}"
+    state: "{{ 'present' if mariadb_server_pkg_version else mariadb_server_pkg_state }}"
+    update_cache: true
     cache_valid_time: 3600
-  when: mariadb_client_install and not mariadb_client_pkg_version
+  when: mariadb_server_install | bool
+
+- name: Install the client
+  ansible.builtin.apt:
+    name: "{{ mariadb_client_packages | product([mariadb_client_pkg_version]) | map('join', '=')
+      if mariadb_client_pkg_version else 'mariadb-client' }}"
+    state: "{{ 'present' if mariadb_client_pkg_version else mariadb_client_pkg_state }}"
+    update_cache: true
+    cache_valid_time: 3600
+  when:
+    - mariadb_client_install | bool
+    - not (mariadb_server_install | bool and mariadb_server_pkg_version is truthy)

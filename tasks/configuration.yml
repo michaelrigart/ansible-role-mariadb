@@ -1,55 +1,87 @@
 ---
 
-- name: update mariadb root password for all root accounts
-  mysql_user:
-    user: root
-    host: '{{ item }}'
-    password: '{{ mariadb_root_password }}'
-    state: present
-  with_items:
-   - localhost
-
-- name: copy the mariadb.cnf file
-  template:
+- name: Write the main configuration file
+  ansible.builtin.template:
     src: my.cnf.j2
     dest: /etc/mysql/mariadb.cnf
     owner: root
     group: root
-    mode: 0644
-  notify: mariadb_restart
+    mode: '0644'
+  notify: Restart mariadb
 
-- name: copy the sub config files
-  template:
+- name: Write the other configuration files
+  ansible.builtin.template:
     src: config.cnf.j2
     dest: '/etc/mysql/{{ item.location }}/{{ item.name }}.cnf'
     owner: root
     group: root
-    mode: 0644
-  with_items: '{{ mariadb_config_files }}'
-  notify: mariadb_restart
+    mode: '0644'
+  loop: '{{ mariadb_config_files }}'
+  loop_control:
+    label: '{{ item.location }}/{{ item.name }}.cnf'
+  notify: Restart mariadb
 
-- name: reload privilege tables
-  command: 'mysql -ne "{{ item }}"'
-  with_items:
-    - FLUSH PRIVILEGES
-  changed_when: False
+- name: Make sure the server runs
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+  when: mariadb_service_state != 'stopped'
 
-- name: ensure anonymous users are not in the database
-  mysql_user:
-    name: ''
-    host: '{{ item }}'
-    state: absent
-  with_items:
-   - localhost
-   - '{{ ansible_hostname }}'
+- name: Look for the server's socket
+  ansible.builtin.stat:
+    path: '{{ mariadb_socket_path }}'
+  register: mariadb_socket
 
-- name: Dont allow root login remotely
-  mysql_user:
-    name: root
-    host: '{{ ansible_hostname }}'
-    state: absent
+- name: Manage the accounts
+  when: mariadb_service_state != 'stopped' or mariadb_socket.stat.exists
+  block:
+    - name: Remove anonymous users
+      ansible.mysql.mysql_user:
+        name: ''
+        host: '{{ item }}'
+        state: absent
+      loop:
+        - localhost
+        - "{{ ansible_facts['hostname'] }}"
 
-- name: remove the test database
-  mysql_db:
-    name: test
-    state: absent
+    - name: Remove root's remote login
+      ansible.mysql.mysql_user:
+        name: root
+        host: "{{ ansible_facts['hostname'] }}"
+        state: absent
+      when: ansible_facts['hostname'] != 'localhost'
+
+    - name: Remove the test database
+      ansible.mysql.mysql_db:
+        name: test
+        state: absent
+
+    - name: Set root's password
+      when: mariadb_root_password | default('', true) | string | length > 0
+      block:
+        - name: Check root's password and socket login
+          ansible.mysql.mysql_query:
+            query: >-
+              SELECT COUNT(*) AS wanted FROM mysql.global_priv
+              WHERE User = 'root' AND Host = 'localhost'
+              AND JSON_VALUE(Priv, '$.plugin') = 'mysql_native_password'
+              AND JSON_VALUE(Priv, '$.authentication_string') = PASSWORD(%s)
+              AND JSON_SEARCH(Priv, 'one', 'unix_socket') IS NOT NULL
+            positional_args:
+              - '{{ mariadb_root_password | string }}'
+            session_vars: '{{ mariadb_unlogged_session }}'
+          no_log: true
+          check_mode: false
+          register: mariadb_root_login
+
+        - name: Set root's password and keep its socket login
+          ansible.mysql.mysql_query:
+            query: >-
+              ALTER USER root@localhost
+              IDENTIFIED VIA mysql_native_password USING PASSWORD(%s) OR unix_socket
+            positional_args:
+              - '{{ mariadb_root_password | string }}'
+            # The binary log would also give the password to every replica
+            session_vars: "{{ mariadb_unlogged_session | combine({'sql_log_bin': 0}) }}"
+          no_log: true
+          when: mariadb_root_login.query_result[0][0].wanted == 0

@@ -1,0 +1,18 @@
+---
+mariadb_root_password: 'r''o"o%st$\pass'
+mariadb_role: master
+
+test_server_id: 1
+test_config_file:
+  name: 90-test
+  location: mariadb.conf.d
+  config:
+    mysqld:
+      - server_id = 1
+      - general_log = 1
+      - general_log_file = general.log
+      - slow_query_log = 1
+      - slow_query_log_file = slow.log
+      - long_query_time = 0
+      - log_bin = mysql-bin
+      - bind-address = 0.0.0.0
