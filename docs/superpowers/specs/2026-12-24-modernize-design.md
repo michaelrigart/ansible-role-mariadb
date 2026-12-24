@@ -74,8 +74,9 @@ Tested in systemd containers of both systems, except where noted as read from th
 ## Design
 
 **Packages.** The distribution's packages, as today; the role adds no repository. `mariadb-server`
-and `mariadb-client` keep their install, version and state variables. A pinned version installs
-`<package>=<version>` with `state: present`. `python3-pymysql` is installed whenever the server is.
+and `mariadb-client` keep their install, version and state variables. A pinned version is installed
+with `state: present` and covers the packages that belong to it (Decisions made without you, 1).
+`python3-pymysql` is installed whenever the server is.
 
 **Database login.** `tasks/main.yml` sets the login once, with `module_defaults` for the
 `ansible.mysql` group on a block around the configuration and replication imports: user `root`,
@@ -213,3 +214,19 @@ password in between.
   README; the alternative is a replica that cannot be configured in one run.
 - **A replica stopped on purpose is started by the next run.** Named in the README; `slave` states
   that the host replicates.
+
+## Decisions made without you
+
+1. **A pinned version covers the packages that belong to it.** The programs themselves are in
+   `mariadb-server-core` and `mariadb-client-core`, and the packages refuse to be mixed with other
+   versions. Checked on Ubuntu 24.04, which offers three versions: `mariadb-server=<older version>`
+   alone does not install, and with only the client pinned beside it apt installs the newest server
+   program under the older package.
+   - Options: pin only the named package, as the signed text said; pin what belongs to it; write an
+     apt preferences file.
+   - Taken: the second. A server pin applies to `mariadb-server`, `mariadb-server-core`,
+     `mariadb-client` and `mariadb-client-core`; a client pin to the last two. The first cannot
+     install an older version, and the third leaves a file on the host that outlives the variable.
+   - A server pin so also decides the client's version. A different client pin on the same host fails
+     in apt; the README says to give both the same version.
+   - To reverse: list only the named package again in `tasks/package.yml`.
