@@ -110,16 +110,18 @@ separate `FLUSH PRIVILEGES` task goes: account statements take effect at once.
 **Order and service state.** The configuration import writes the files first, then makes sure the
 server runs, then handles the accounts. A corrected file can so repair a server that does not start.
 - `mariadb_service_state` other than `stopped`: the server is started before the account tasks.
-- `stopped`: the role never starts the server. The account and replication tasks run only while its
-  socket exists, as on a first install, where the package has just started it.
+- `stopped`: the role never starts the server. The account tasks run only while its socket exists,
+  as on a first install, where the package has just started it. Replication is not set up at all:
+  it needs a running server on both sides.
 
 **Restart.** The handler becomes `Restart mariadb`, still listens to `mariadb_restart`, and does
-nothing when the wanted state is `stopped`. It runs at the end of the play, as today. Only on a host
-with `mariadb_role` does `meta: flush_handlers` run it earlier, between configuration and
+nothing when the wanted state is `stopped`. It runs at the end of the play, as today. Only where
+replication is set up does `meta: flush_handlers` run it earlier, between configuration and
 replication, so that the binary log is active before its position is read. The service is addressed
 as `mariadb` instead of its alias `mysql`.
 
-**Replication.** `mariadb_role` keeps its values `master` and `slave`.
+**Replication.** Set up when `mariadb_role` is defined and the wanted state is not `stopped`. The
+role keeps its values `master` and `slave`.
 1. On a `master`: create the users in `mariadb_replication_user`, showing only their names.
 2. On a `slave` with `mariadb_replication_master` set, read the replica status. Then:
    a. not a replica yet: read the binary log position on the primary (delegated), fail with a clear
@@ -158,8 +160,11 @@ The README lists these under "Upgrading".
    the end of the play. Handlers already notified by other roles run at that point too.
 7. A `slave` with `mariadb_replication_master` set is started when it is configured, and again
    when a later run finds it stopped.
-8. `mariadb_root_config` is gone; it never had an effect.
-9. Only Ubuntu 24.04 and Debian 13 are supported. Other versions are untested.
+8. With `mariadb_service_state: stopped`, a server that is already down keeps its accounts and
+   passwords as they are, and replication is not set up. Both happen on the next run with another
+   state.
+9. `mariadb_root_config` is gone; it never had an effect.
+10. Only Ubuntu 24.04 and Debian 13 are supported. Other versions are untested.
 
 ## Tests
 
@@ -184,8 +189,9 @@ The primary sets a root password; the replica leaves it unset. That covers both 
 
 Also checked by hand during the run, on one system each: a pinned server and client version, a
 changed root password, a host whose root has a password but no socket login,
-`mariadb_service_state: stopped` twice and then `started`, a replica that was configured but never
-started, and a client-only host.
+a replica that was configured but never started, a client-only host, and a fresh primary and replica
+run with `mariadb_service_state: stopped` twice and then with `started`, with a changed root
+password in between.
 
 ## Rejected alternatives
 
