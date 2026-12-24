@@ -254,4 +254,8 @@ password in between.
      replication user sends the password to the server to hash it.
    - A user notices one thing: a root password set on a primary no longer reaches its replicas. Each
      host gets its own, as Root password above says. The README names it under Upgrading.
+   - Checked in CI on both systems: the test servers run with the general and the slow query log on
+     and a threshold of zero. After a fresh installation and again after the upgrade step, neither
+     password may appear in either log or in the primary's binary log, and each log must hold an
+     ordinary statement of the test.
    - To reverse: drop `session_vars` from the tasks that set a password.
