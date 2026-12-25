@@ -70,7 +70,9 @@ request
   argument and with two, the script exits non-zero and never calls the stand-in. The same with each of
   these, which `tests/lint.sh` accepts: `pth` for `path` in the `stat` task of
   `tasks/configuration.yml`, no `namespace` in `meta/main.yml`, and `>=4.0.0,<5.0.0` in `requirements.yml`.
-  With the files as they are, the script reaches the build. Restore them. `sh -n tests/run.sh` passes.
+  The same with the files as they are and an `ansible.mysql` 4.0.0 in `~/.ansible/collections`, which
+  Ansible loads instead of the bundled 5.2.1. Without it the script reaches the build. Restore the files.
+  `sh -n tests/run.sh` passes.
 - [x] **Step 4:** Commit: `Keep today's full lint in the test script`
 
 ## Task 3: README
