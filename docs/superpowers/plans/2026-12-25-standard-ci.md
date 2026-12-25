@@ -23,10 +23,12 @@ request
   Nothing moves.
 - `meta/main.yml` already has `namespace: michaelrigart`.
 - Today's `ansible-lint --strict` has no profile and is online. The shared settings are offline with the
-  profile `production`, and so drop three checks: module arguments (`args`), the role's name on Galaxy,
-  and that a collection satisfies `requirements.yml`. `tests/run.sh` therefore runs today's command as
-  well, without the shared settings. That lint can download a collection the playbooks never load, so the
-  script first checks that the installed one satisfies `requirements.yml`.
+  profile `production`. The profile drops the rules `args`, `complexity`, `event-query`, `loop-var-prefix`
+  and `run-once`; offline drops the check of the role's name on Galaxy and that a collection satisfies
+  `requirements.yml`. `tests/run.sh` therefore runs today's command as well, online and without the
+  shared settings. Decision 2 of the spec asks for that command offline, which would lose the last two.
+- That lint can download a collection the playbooks never load, so the script first checks that the
+  installed one satisfies `requirements.yml`.
 
 ## Global constraints
 
@@ -109,7 +111,7 @@ request
 |---|---|
 | Syntax check of `tests/test.yml` | `tests/lint.sh`, every playbook in `tests/` |
 | No deprecation warning in the syntax check | `tests/lint.sh`, in `ansible-lint` too |
-| `ansible-lint --strict`, every default rule, online | `tests/run.sh`, unchanged; also `tests/lint.sh` with the shared settings |
+| `ansible-lint --strict`, online, with `args`, `complexity`, `event-query`, `loop-var-prefix` and `run-once` | `tests/run.sh`, on both systems; also `tests/lint.sh` with the shared settings |
 | `tests/run.sh` in `ubuntu:24.04` and `debian:13`: a first run, a second run that changes nothing, the result, and all three again after an upgrade | the same, unchanged |
 | Ansible 14.2.0 | 14.7.0 |
 | On pull requests | the same, and on pushes to `main` and version tags |
