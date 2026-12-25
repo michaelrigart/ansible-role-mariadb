@@ -87,8 +87,11 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 - [ ] **Step 1:** The shared files still equal those of aliases; otherwise copy them again before the
   pre-merge review.
 - [ ] **Step 2:** Push the branch and open the PR, with the table below and a link to the spec, on hold
-  until aliases `v1.0.0` is published and the shared files still match. `lint`, both `role` jobs and
-  `ci` are green; `publish` is skipped.
+  until the first release of aliases is published (`v1.0.0`, or `v1.0.1` if decision 2 of the spec
+  applies) and the shared files still match. `lint`, both `role` jobs and `ci` are green; `publish` is
+  skipped.
+- [ ] **Step 3:** Once that release's `publish` job is green and the shared files equal those on the
+  `main` of aliases, end the hold.
 
 ## Old and new
 
