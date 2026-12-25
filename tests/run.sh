@@ -3,8 +3,17 @@
 # Usage: tests/run.sh <image>, for example tests/run.sh debian:13
 set -eu
 
+if [ $# -ne 1 ]; then
+  echo 'usage: tests/run.sh <image>' >&2
+  exit 1
+fi
+
 image=$1
 cd "$(dirname "$0")/.."
+
+ansible-galaxy collection install --offline -r requirements.yml
+ansible-lint --strict --offline --config-file /dev/null
+ansible-lint --strict --config-file /dev/null
 
 tag="mariadb-role-$(printf %s "$image" | tr ':/' '--')"
 prefix="$tag-$$"

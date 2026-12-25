@@ -58,7 +58,7 @@ Example Playbook
 - hosts: servers
   become: true
   roles:
-    - role: MichaelRigart.mariadb
+    - role: michaelrigart.mariadb
       vars:
         mariadb_root_password: "{{ vault_mariadb_root_password }}"
 ```
@@ -128,8 +128,8 @@ What changes for a playbook that used the role before it supported ansible-core 
 Tests
 -----
 
-`tests/run.sh <image>` needs Docker and Ansible. It applies the role to a primary and a replica in
-containers, twice, and checks the result:
+`tests/run.sh <image>` needs Docker and the Python packages in `tests/requirements.txt`. It applies the
+role to a primary and a replica in containers, twice, and checks the result:
 
 ```sh
 tests/run.sh ubuntu:24.04
