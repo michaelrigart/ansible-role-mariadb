@@ -25,9 +25,11 @@ request
 - Today's `ansible-lint --strict` has no profile and is online. The shared settings are offline with the
   profile `production`. The profile drops the rules `args`, `complexity`, `event-query`, `loop-var-prefix`
   and `run-once`; offline drops the check of the role's name on Galaxy and that a collection satisfies
-  `requirements.yml`. `tests/run.sh` therefore runs today's command as well, online and without the
-  shared settings. Decision 2 of the spec asks for that command offline, which would lose the last two.
-- That lint can download a collection the playbooks never load, so the script first checks that the
+  `requirements.yml`. `tests/run.sh` therefore also runs two lints without the shared settings. The
+  offline one keeps the five rules. It is the exact command that the spec requires before a release, in
+  the second entry of its section "Decisions made without you" (in aliases since `d231b8c`). The online
+  one is today's command and keeps the check of the name.
+- The online lint can download a collection the playbooks never load, so the script first checks that the
   installed one satisfies `requirements.yml`.
 
 ## Global constraints
@@ -64,10 +66,10 @@ request
 
 - [x] **Step 1:** Without exactly one argument it prints `usage: tests/run.sh <image>` to stderr and
   exits 1, before it touches Docker.
-- [x] **Step 2:** Before it builds the image it runs two checks. `ansible-galaxy collection install
+- [x] **Step 2:** Before it builds the image it runs three checks. `ansible-galaxy collection install
   --offline -r requirements.yml` installs nothing and succeeds only when the collection that Ansible
-  loads satisfies the file. `ansible-lint --strict -c /dev/null` is today's lint, with every default rule
-  and none of the settings in `.ansible-lint`.
+  loads satisfies the file. `ansible-lint --strict --offline --config-file /dev/null` runs every default
+  rule with none of the settings in `.ansible-lint`. The same without `--offline` is today's lint.
 - [x] **Step 3:** With a stand-in `docker` first on the `PATH` that records its calls and fails: without an
   argument and with two, the script exits non-zero and never calls the stand-in. The same with each of
   these, which `tests/lint.sh` accepts: `pth` for `path` in the `stat` task of
@@ -95,15 +97,12 @@ request
 
 - [x] **Step 1:** The shared files still equal those of aliases; otherwise copy them again before the
   pre-merge review.
-- [ ] **Step 2:** Push the branch and open the PR, with the table below and a link to the spec, on hold
-  until the first release of aliases is published (`v1.0.0`, or `v1.0.1` if decision 2 of the spec
-  applies) and the shared files still match. `lint`, both `role` jobs and `ci` are green; `publish` is
-  skipped.
+- [ ] **Step 2:** Push the branch and open the PR, with the table below and a link to the spec. It needs no
+  hold: aliases `v1.0.0` is published, and the shared files equal those of that tag. `lint`, both `role`
+  jobs and `ci` are green; `publish` is skipped.
 - [ ] **Step 3:** Push one commit with `test_server_id: 3` in `tests/host_vars/mariadb-replica.yml`. Both
   `role` jobs fail at `Read values the role configured` and `ci` turns red, not skipped. Then put the
   branch back on the reviewed head with `--force-with-lease`, and wait for green.
-- [ ] **Step 4:** Once that release's `publish` job is green and the shared files equal those on the
-  `main` of aliases, end the hold.
 
 ## Old and new
 
