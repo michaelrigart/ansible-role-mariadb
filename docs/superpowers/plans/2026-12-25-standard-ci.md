@@ -22,9 +22,10 @@ request
 - `test.yml`, `seed.yml` and `verify.yml` are playbooks, and the only YAML files directly in `tests/`.
   Nothing moves.
 - `meta/main.yml` already has `namespace: michaelrigart`.
-- Today's lint job also installs `requirements.yml`, because `ansible-lint` does that unless it is
-  offline. A version range that nothing satisfies fails there. The shared settings are offline, so
-  `tests/run.sh` takes this check over.
+- Today's `ansible-lint --strict` has no profile and is online. The shared settings are offline with the
+  profile `production`, and so drop three checks: module arguments (`args`), the role's name on Galaxy,
+  and that a collection satisfies `requirements.yml`. `tests/run.sh` therefore runs today's command as
+  well, without the shared settings.
 
 ## Global constraints
 
@@ -60,14 +61,14 @@ request
 
 - [x] **Step 1:** Without exactly one argument it prints `usage: tests/run.sh <image>` to stderr and
   exits 1, before it touches Docker.
-- [x] **Step 2:** Before it builds the image it runs
-  `ansible-galaxy collection install --offline -r requirements.yml`. That installs nothing: it succeeds
-  only when the installed collections satisfy the file.
+- [x] **Step 2:** Before it builds the image it runs `ansible-lint --strict -c /dev/null`: today's lint, with
+  every default rule and none of the settings in `.ansible-lint`.
 - [x] **Step 3:** With a stand-in `docker` first on the `PATH` that records its calls and fails: without an
-  argument, with two, and with `>=99.0.0` in `requirements.yml`, the script exits non-zero and the
-  stand-in is never called for a build, a network or a container. With the file as it is, the script
-  reaches the build. Restore the file. `sh -n tests/run.sh` passes.
-- [x] **Step 4:** Commit: `Check the arguments and the collection versions in the test script`
+  argument and with two, the script exits non-zero and never calls the stand-in. The same with each of
+  these, which `tests/lint.sh` accepts: `pth` for `path` in the `stat` task of
+  `tasks/configuration.yml`, no `namespace` in `meta/main.yml`, and `>=99.0.0` in `requirements.yml`.
+  With the files as they are, the script reaches the build. Restore them. `sh -n tests/run.sh` passes.
+- [x] **Step 4:** Commit: `Keep today's full lint in the test script`
 
 ## Task 3: README
 
@@ -103,8 +104,7 @@ request
 |---|---|
 | Syntax check of `tests/test.yml` | `tests/lint.sh`, every playbook in `tests/` |
 | No deprecation warning in the syntax check | `tests/lint.sh`, in `ansible-lint` too |
-| `ansible-lint --strict` | `tests/lint.sh`, `strict: true` in `.ansible-lint`, with the profile `production` |
-| `ansible-lint` installs `requirements.yml` | `tests/run.sh`: the installed collections must satisfy it |
+| `ansible-lint --strict`, every default rule, online | `tests/run.sh`, unchanged; also `tests/lint.sh` with the shared settings |
 | `tests/run.sh` in `ubuntu:24.04` and `debian:13`: a first run, a second run that changes nothing, the result, and all three again after an upgrade | the same, unchanged |
 | Ansible 14.2.0 | 14.7.0 |
 | On pull requests | the same, and on pushes to `main` and version tags |

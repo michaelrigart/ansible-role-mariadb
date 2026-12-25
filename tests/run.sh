@@ -11,7 +11,7 @@ fi
 image=$1
 cd "$(dirname "$0")/.."
 
-ansible-galaxy collection install --offline -r requirements.yml
+ansible-lint --strict -c /dev/null
 
 tag="mariadb-role-$(printf %s "$image" | tr ':/' '--')"
 prefix="$tag-$$"
