@@ -33,6 +33,8 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
   `cryptography==50.0.2`. No other dependency.
 - `tasks`, `handlers`, `templates`, `defaults` and `vars` do not change.
 - Nothing in this plan pushes a tag.
+- No container test runs locally: the CI of the pull request runs them, for every image. Local checks are
+  `tests/lint.sh`, shell syntax, metadata, and the parts of `tests/run.sh` that come before Docker.
 
 ## Task 1: The shared files
 
@@ -60,13 +62,11 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 - [ ] **Step 2:** Before it builds the image it runs
   `ansible-galaxy collection install --offline -r requirements.yml`. That installs nothing: it succeeds
   only when the installed collections satisfy the file.
-- [ ] **Step 3:** With `>=99.0.0` in `requirements.yml` the script exits non-zero and starts no
-  container. Restore the file.
-- [ ] **Step 4:** With `test_server_id: 3` in `tests/host_vars/mariadb-replica.yml` the script exits
-  non-zero at `Read values the role configured`, and its containers and network are gone. Restore the
-  file.
-- [ ] **Step 5:** It passes for `ubuntu:24.04` and for `debian:13`.
-- [ ] **Step 6:** Commit: `Check the arguments and the collection versions in the test script`
+- [ ] **Step 3:** With a stand-in `docker` first on the `PATH` that records its calls and fails: without an
+  argument, with two, and with `>=99.0.0` in `requirements.yml`, the script exits non-zero and the
+  stand-in is never called for a build, a network or a container. With the file as it is, the script
+  reaches the build. Restore the file. `sh -n tests/run.sh` passes.
+- [ ] **Step 4:** Commit: `Check the arguments and the collection versions in the test script`
 
 ## Task 3: README
 
@@ -90,7 +90,10 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
   until the first release of aliases is published (`v1.0.0`, or `v1.0.1` if decision 2 of the spec
   applies) and the shared files still match. `lint`, both `role` jobs and `ci` are green; `publish` is
   skipped.
-- [ ] **Step 3:** Once that release's `publish` job is green and the shared files equal those on the
+- [ ] **Step 3:** Push one commit with `test_server_id: 3` in `tests/host_vars/mariadb-replica.yml`. Both
+  `role` jobs fail at `Read values the role configured` and `ci` turns red, not skipped. Then put the
+  branch back on the reviewed head with `--force-with-lease`, and wait for green.
+- [ ] **Step 4:** Once that release's `publish` job is green and the shared files equal those on the
   `main` of aliases, end the hold.
 
 ## Old and new
