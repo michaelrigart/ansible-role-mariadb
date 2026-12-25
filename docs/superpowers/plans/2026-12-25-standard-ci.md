@@ -9,7 +9,8 @@
 [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
 in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; the rest of Task 4 runs on that pull
+request
 
 ## What is special here
 
@@ -43,13 +44,13 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 **Files:** replace `.github/workflows/ci.yml`; create `tests/lint.sh`, `.ansible-lint`,
 `tests/requirements.txt`
 
-- [ ] **Step 1:** Copy the three shared files from `origin/feat/standard-ci` of aliases, or from its
+- [x] **Step 1:** Copy the three shared files from `origin/feat/standard-ci` of aliases, or from its
   `main` once merged, and write `tests/requirements.txt` with the four pins.
-- [ ] **Step 2:** For each shared file, `git ls-tree` prints the same mode and id here and in aliases.
-- [ ] **Step 3:** With exactly these versions installed, `tests/lint.sh` passes and names all three
+- [x] **Step 2:** For each shared file, `git ls-tree` prints the same mode and id here and in aliases.
+- [x] **Step 3:** With exactly these versions installed, `tests/lint.sh` passes and names all three
   playbooks. With an unknown play key in `tests/verify.yml`, which today's syntax check does not read,
   it fails. Restore the file.
-- [ ] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 2: The test script
 
@@ -57,16 +58,16 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 
 **Files:** modify `tests/run.sh`
 
-- [ ] **Step 1:** Without exactly one argument it prints `usage: tests/run.sh <image>` to stderr and
+- [x] **Step 1:** Without exactly one argument it prints `usage: tests/run.sh <image>` to stderr and
   exits 1, before it touches Docker.
-- [ ] **Step 2:** Before it builds the image it runs
+- [x] **Step 2:** Before it builds the image it runs
   `ansible-galaxy collection install --offline -r requirements.yml`. That installs nothing: it succeeds
   only when the installed collections satisfy the file.
-- [ ] **Step 3:** With a stand-in `docker` first on the `PATH` that records its calls and fails: without an
+- [x] **Step 3:** With a stand-in `docker` first on the `PATH` that records its calls and fails: without an
   argument, with two, and with `>=99.0.0` in `requirements.yml`, the script exits non-zero and the
   stand-in is never called for a build, a network or a container. With the file as it is, the script
   reaches the build. Restore the file. `sh -n tests/run.sh` passes.
-- [ ] **Step 4:** Commit: `Check the arguments and the collection versions in the test script`
+- [x] **Step 4:** Commit: `Check the arguments and the collection versions in the test script`
 
 ## Task 3: README
 
@@ -74,17 +75,17 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 
 **Files:** modify `README.md`
 
-- [ ] **Step 1:** Use `michaelrigart.mariadb` in the example, and name `tests/requirements.txt` in the
+- [x] **Step 1:** Use `michaelrigart.mariadb` in the example, and name `tests/requirements.txt` in the
   Tests section.
-- [ ] **Step 2:** `MichaelRigart.` appears nowhere in `README.md`, `meta` or `tests`. Galaxy's importer
+- [x] **Step 2:** `MichaelRigart.` appears nowhere in `README.md`, `meta` or `tests`. Galaxy's importer
   0.4.45, in scratch, loads the role: name `mariadb`, namespace `michaelrigart`, no error.
-- [ ] **Step 3:** Commit: `Use the lower-case Galaxy name in the README`
+- [x] **Step 3:** Commit: `Use the lower-case Galaxy name in the README`
 
 ## Task 4: On GitHub
 
 **Depends on:** Tasks 1 to 3, the final review and Codex's approval
 
-- [ ] **Step 1:** The shared files still equal those of aliases; otherwise copy them again before the
+- [x] **Step 1:** The shared files still equal those of aliases; otherwise copy them again before the
   pre-merge review.
 - [ ] **Step 2:** Push the branch and open the PR, with the table below and a link to the spec, on hold
   until the first release of aliases is published (`v1.0.0`, or `v1.0.1` if decision 2 of the spec
