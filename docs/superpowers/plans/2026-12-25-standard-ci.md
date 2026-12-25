@@ -25,7 +25,8 @@ request
 - Today's `ansible-lint --strict` has no profile and is online. The shared settings are offline with the
   profile `production`, and so drop three checks: module arguments (`args`), the role's name on Galaxy,
   and that a collection satisfies `requirements.yml`. `tests/run.sh` therefore runs today's command as
-  well, without the shared settings.
+  well, without the shared settings. That lint can download a collection the playbooks never load, so the
+  script first checks that the installed one satisfies `requirements.yml`.
 
 ## Global constraints
 
@@ -61,12 +62,14 @@ request
 
 - [x] **Step 1:** Without exactly one argument it prints `usage: tests/run.sh <image>` to stderr and
   exits 1, before it touches Docker.
-- [x] **Step 2:** Before it builds the image it runs `ansible-lint --strict -c /dev/null`: today's lint, with
-  every default rule and none of the settings in `.ansible-lint`.
+- [x] **Step 2:** Before it builds the image it runs two checks. `ansible-galaxy collection install
+  --offline -r requirements.yml` installs nothing and succeeds only when the collection that Ansible
+  loads satisfies the file. `ansible-lint --strict -c /dev/null` is today's lint, with every default rule
+  and none of the settings in `.ansible-lint`.
 - [x] **Step 3:** With a stand-in `docker` first on the `PATH` that records its calls and fails: without an
   argument and with two, the script exits non-zero and never calls the stand-in. The same with each of
   these, which `tests/lint.sh` accepts: `pth` for `path` in the `stat` task of
-  `tasks/configuration.yml`, no `namespace` in `meta/main.yml`, and `>=99.0.0` in `requirements.yml`.
+  `tasks/configuration.yml`, no `namespace` in `meta/main.yml`, and `>=4.0.0,<5.0.0` in `requirements.yml`.
   With the files as they are, the script reaches the build. Restore them. `sh -n tests/run.sh` passes.
 - [x] **Step 4:** Commit: `Keep today's full lint in the test script`
 
